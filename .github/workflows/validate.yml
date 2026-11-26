@@ -1,0 +1,37 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq jq shellcheck
+          python3 --version
+      - name: Offline test suite (fake minion)
+        run: sh tests/run.sh
+      - name: Shellcheck
+        run: shellcheck -s sh -e SC1091,SC2034 bin/* hooks/session-start.sh scripts/_lib.sh tests/fake-bin/*
+      - name: Python syntax
+        run: python3 -m py_compile scripts/minion-master-permissions.py
+      - name: claude plugin validate (when available), else JSON and frontmatter checks
+        run: |
+          if command -v claude >/dev/null 2>&1; then
+            claude plugin validate .
+          else
+            jq -e . .claude-plugin/plugin.json hooks/hooks.json >/dev/null
+            for f in skills/*/SKILL.md commands/*.md; do
+              head -n1 "$f" | grep -q '^---$' || { echo "no frontmatter: $f"; exit 1; }
+              sed -n '2,12p' "$f" | grep -q '^description: ' || { echo "no description: $f"; exit 1; }
+            done
+            echo "JSON and frontmatter OK (claude CLI not installed)"
+          fi

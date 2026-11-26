@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fake tmux for the offline tests: only "display-message -p ... '#S'".
+case "$*" in *display-message*) echo "${FAKE_TMUX_SESSION:-agent1}" ;; *) echo "fake tmux: refusing $*" >&2; exit 7 ;; esac
