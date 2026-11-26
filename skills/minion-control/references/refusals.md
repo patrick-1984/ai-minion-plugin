@@ -1,0 +1,30 @@
+# Refusals and outcomes: full table
+
+Every write prints an outcome; `--json` gives `outcome`, `reason`, `forceable`, `warnings` and a `note` (what
+stopped it, why, how to send anyway). Exit status of a write: 0 delivered, 3 failed_not_sent, 4 partial or
+unknown, 1 error (a refusal by the Hub is an error), 2 usage.
+
+| Answer | Meaning | What you do |
+|---|---|---|
+| `not_found` | This session holds nothing on that target now: no grant covers it, it expired, was revoked or is suspended, the target does not accept control from your Worker, or the id/name is wrong. The Hub does not say which, nor whether the target exists. | Compare with `minion-ctl-reach`. Then ask the human (Hub: **Access > Why?**). |
+| `forbidden` "not allowed" | You reach the target, but not for this operation: typing with View; `send_keys`, `set_task`, `answer` or a shell pane with Message. With no grant and no nomination at all, every call to another Worker is `forbidden`. | Nothing was sent. Ask for a higher level, naming source session, target and level. |
+| `forbidden` "a Message grant sends prompts only" | `send_text --force` on a Message grant. | Send without `--force`, or ask for Control. |
+| `invalid_argument` "a Message grant sends submitted prompts only: set submit" | `send_text` without `--submit` on a Message grant. | Add `--submit`. |
+| `forbidden` "the grant was removed or changed" | The grant changed between your call and delivery. Nothing written. | Report; do not retry in a loop. |
+| `unsupported_op` | The target Worker is too old to deliver an agent-only prompt (feature `send_text.agent_only`). Nothing sent. | Ask the human to update that Worker. Do not try another way in. |
+| Message prompt to a non-agent pane | Refused by the target Worker, not forceable; the `note` says why. | Choose an agent pane, or ask for Control and the human's go for a shell command. |
+| `shell_pane` (forceable) | The pane runs a plain shell: text would run as a command. | Only with Control/master, after reading the screen and the human asked for that command: repeat with `--force`. |
+| `busy` / `partial` with warning `session_busy` | The agent is in a turn: the text was typed, Enter was not pressed (a permission prompt could open). | Do NOT send again (double typing). When the agent is ready, check its input line and press Enter (`send_keys --keys Enter`, Control) or ask the human. |
+| `failed_not_sent` reason `busy` (multi-line to a busy non-agent program) | Nothing typed. | Send when the session is idle. |
+| `unknown`, warning `hub_call_lost` | The connection ended before the answer: it may have been applied. | Read the screen first. Repeat only on purpose with the same `--request-id` (never applied twice within 10 minutes). |
+| `rate_limited` | Too many forwarded calls (a Worker gets about 8 in flight, 16 open streams; the pipe has its own limits and daily budget). | Slow down (20-60 s between polls); retry later once. |
+| `not_shared` | The target session is not shared by its Worker. | A grant and `--force` never override it. Ask the human to share it in the Hub. |
+| `worker_offline` | The target Worker is not connected. | Report; try later. |
+| preview-only Worker | The target Worker only shows screens. | No writes there; report. |
+| `pipe_origin_refused` | The receiving Worker's `pipe_accept_from` does not accept your Worker. | Only someone on that Worker can change it. Report. |
+| `pane_changed` / `dialog_changed` (answer) | The dialog is not the one you reviewed. Nothing sent. | Read again; `--force` does not override it. |
+| Worker older than the client | "update and restart the Worker" (exit 1, before anything is sent). | Report. |
+
+A grant can end at any moment (revoked, expired, session renamed or ended, sharing stopped, owner change,
+suspension). Your next call is refused: report it, keep working in the same session name, and do not look for
+another route.
