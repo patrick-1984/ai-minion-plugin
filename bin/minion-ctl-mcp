@@ -1,0 +1,29 @@
+#!/bin/sh
+# minion-ctl-mcp: start "minion mcp" as the plugin's MCP server "minion".
+set -u
+case "${1:-}" in
+  -h|--help)
+    cat <<'H'
+Usage: minion-ctl-mcp
+
+The stdio MCP server "minion" of the minion-control plugin. Claude Code starts
+it; its tools are mcp__plugin_minion-control_minion__<op>.
+
+It runs "minion mcp" when minion is on PATH and supports standing allow rules
+("minion claude", Minion v0.23.0 or later). Otherwise it exits 0 at once with a
+note on standard error, and the plugin works through the minion CLI as before.
+"minion mcp" is read-only unless the owner approved standing allow rules with
+"minion claude allow"; then its write tools reach only those rules' targets.
+H
+    exit 0 ;;
+esac
+. "$(dirname "$0")/../scripts/_lib.sh"
+if ! mc_have "$MC_MINION"; then
+  echo "minion-control: minion is not on PATH; the MCP server \"minion\" is off" >&2
+  exit 0
+fi
+if ! mc_run_to 5 "$MC_MINION" claude --help >/dev/null 2>&1; then
+  echo "minion-control: this minion predates standing allow rules (v0.23.0); the MCP server \"minion\" is off, use the minion CLI" >&2
+  exit 0
+fi
+exec "$MC_MINION" mcp

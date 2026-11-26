@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "minion": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/minion-ctl-mcp"
+    }
+  }
+}

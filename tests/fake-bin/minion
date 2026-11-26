@@ -28,6 +28,19 @@ case "$op" in
   session_capture) printf 'line1\nline2\n' ;;
   pipe_read)
     printf '{"turns":[{"turn_id":"01a00000-0000-7000-8000-0000000000aa","session":"x","direction":"sent","text":"please run the tests","at":"2026-11-26T10:00:00.000Z"}]}\n' ;;
+  claude)
+    [ "${FAKE_MINION_CLAUDE:-yes}" = yes ] || { echo "Error: unknown command \"claude\" for \"minion\"" >&2; exit 1; }
+    case "${1:-}" in
+      --help) echo "Usage: minion claude allow|status|revoke" ;;
+      status)
+        if [ "${FAKE_MINION_RULES:-yes}" = yes ]; then
+          printf '{\n  "rules": [\n    {\n      "id": "019a0000-0000-7000-8000-0000000000r1",\n      "summary": "%s: agent1",\n      "ops": ["send_text"]\n    }\n  ]\n}\n' "$OTHER"
+        else
+          printf '{\n  "rules": []\n}\n'
+        fi ;;
+      *) echo "fake minion: refusing 'claude $1' in tests" >&2; exit 7 ;;
+    esac ;;
+  mcp) echo "fake minion mcp" ;;
   -h|--help|help) echo "fake minion" ;;
   *) echo "fake minion: refusing '$op' (writes are not allowed in tests)" >&2; exit 7 ;;
 esac

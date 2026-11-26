@@ -69,7 +69,7 @@ create or widen either.
 | `/minion-control:ask <worker>:<session> "<prompt>"` | yes | shows the target's screen, asks the human, then `send_text --submit` (never `--force`) |
 | `/minion-control:inbox [<worker>:<session>]` | no | `pipe_read` of a session (default: this one) |
 | `/minion-control:reply <worker>:<session> "<text>"` | yes | preview, the human's go, then `pipe_send` |
-| `/minion-control:allow-master` | settings | dry run, then after the human agrees adds Claude Code allow rules for a master |
+| `/minion-control:allow-master` | settings | points the human to `minion claude allow` (v0.23.0+); legacy Bash rules for older Minion after a dry run and the human's go |
 
 Helpers (in `bin/`, on the Bash tool's PATH while the plugin is enabled; POSIX sh; `--help` each):
 `minion-ctl-detect`, `minion-ctl-whoami`, `minion-ctl-reach`, `minion-ctl-peek`, `minion-ctl-inbox` (read-only),
@@ -80,9 +80,31 @@ ids through `workers_list`, because the CLI takes only ids for other Workers.
 ## Permission rules for a master session
 
 In a master session Claude Code asks for every `minion send_text`, `session_snapshot` and so on, and in auto mode
-its check can block a reviewed `minion send_text --target <id>:1 --text '...' --submit --force` (needed for a
-plain shell pane), so the agent stops. `scripts/minion-master-permissions.py` (python3, stdlib only) adds allow
-rules such as `Bash(minion send_text *)`, `Bash(minion session_snapshot *)`, `Bash(minion pipe_send *)` and
+its classifier can block a reviewed send, so the agent stops.
+
+### Minion v0.23.0 or later: standing allow rules (recommended)
+
+The owner runs once, in a terminal of their own (it refuses to run inside Claude Code):
+
+```sh
+minion claude allow --worker <worker-id> [--session <name>]...   # shows what it adds, asks y/N
+minion claude status                                             # what is allowed (--json for scripts)
+minion claude revoke <rule-id>                                   # or --all; applies at once
+```
+
+It writes `mcp__minion__<op>` and `mcp__plugin_minion-control_minion__<op>` entries to `~/.claude/settings.json`
+(user scope only, with a backup) and records the targets in the Minion allowlist. Claude Code applies allow rules
+before the auto mode classifier, so these tool calls no longer prompt. Claude Code cannot limit an MCP rule by its
+arguments, so Minion does: `minion mcp` refuses a write to any target outside the rules before it is sent, reads
+the allowlist on every call, and the Hub audit names the rule of every write (`client_rule=<id>`). The Hub still
+decides every call as before (a session without a grant or master nomination is refused). Guide: "Using Minion
+from Claude Code without per-command prompts" in the Minion docs (`docs/guides/claude-code-standing-allow.md`).
+`/minion-control:allow-master` explains it and gives the human the exact command.
+
+### Older Minion (legacy): Bash rules
+
+`scripts/minion-master-permissions.py` (python3, stdlib only) adds allow rules such as
+`Bash(minion send_text *)`, `Bash(minion session_snapshot *)`, `Bash(minion pipe_send *)` and
 `Bash(minion-ctl-peek *)` (`python3 scripts/minion-master-permissions.py --list` prints them all):
 
 ```sh
@@ -92,23 +114,21 @@ python3 scripts/minion-master-permissions.py --scope user        # ~/.claude/set
 python3 scripts/minion-master-permissions.py --remove            # take exactly these rules out
 ```
 
-**These rules widen what the agent may run without asking, including writes into other sessions. Use them in
-master sessions only.** The script refuses unless this session is a master session or holds grants (the same
-detection as the hook; `--force-setup` overrides it for a setup from outside the session), merges into the
-existing file without touching other keys, keeps `<file>.bak-<timestamp>`, is idempotent and prints every rule
-it adds or removes. `/minion-control:allow-master` runs the dry run first and asks before the real run.
+**These rules widen what the agent may run without asking, on every target, including writes into other
+sessions. Use them in master sessions only.** The script refuses unless this session is a master session or holds
+grants (`--force-setup` overrides it for a setup from outside the session), merges into the existing file without
+touching other keys, keeps `<file>.bak-<timestamp>`, is idempotent and prints every rule it adds or removes.
 
 ## MCP server
 
-The plugin registers **no** MCP server: a plugin MCP server would start in every session (also ordinary ones,
-and fail where minion is absent). To use the Minion tools in a master session, register them yourself:
+The plugin registers the MCP server `minion` (`.mcp.json`), whose tools Claude Code names
+`mcp__plugin_minion-control_minion__<op>`. Its command `bin/minion-ctl-mcp` runs `minion mcp` only when minion is
+on PATH and supports `minion claude` (v0.23.0 or later); otherwise it exits at once and the plugin works through
+the CLI as before (`/mcp` then shows the server as failed; you can toggle it off there). `minion mcp` is read-only
+unless the owner approved standing allow rules with write ops; then its write tools reach only those targets.
 
-```sh
-claude mcp add minion -- minion mcp                        # read-only: lists, snapshot, capture, pipe read
-claude mcp add minion-rw -- minion mcp --allow-writes      # adds session_create, send_text, send_keys, set_task, answer, pipe_send
-```
-
-Writes are exposed only with `--allow-writes` (or `MINION_MCP_ALLOW_WRITES=true`).
+For a server outside the plugin: `claude mcp add --scope user minion -- minion mcp` (tools `mcp__minion__<op>`;
+`--allow-writes` exposes every write tool on every target and is not limited by the allowlist unless one exists).
 
 ## Safety
 
@@ -125,6 +145,7 @@ The skill binds the agent to the same rules as the core guide:
 
 | Minion | Status |
 |---|---|
+| 0.23.x | standing allow rules (`minion claude`), the MCP server `minion` of this plugin, `client_rule` in the Hub audit |
 | 0.22.x | checked (v0.22.0: client, Hub, Workers). Same commands and flags as 0.21; `sessions_list` adds `instance_id` (Linux tmux) |
 | 0.21.x | checked (v0.21.0: client, Hub, Workers). Grants with View, Message, Control |
 | 0.9 - 0.20 | master sessions work; grants do not exist; refusals may differ |

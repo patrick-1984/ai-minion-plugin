@@ -3,6 +3,18 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.2.0 - 2026-11-26
+
+For Minion v0.23.0 standing allow rules; keeps working with Minion v0.22 and older (the new parts switch off).
+
+- MCP server `minion` (`.mcp.json`, tools `mcp__plugin_minion-control_minion__<op>`): `bin/minion-ctl-mcp` runs
+  `minion mcp` when minion is on PATH and supports `minion claude`; otherwise it exits 0 at once.
+- SessionStart hook: in a session with reach, one or two lines with the targets of the owner's standing allow
+  rules (`minion claude status --json`), when there are any.
+- `/minion-control:allow-master` points to `minion claude allow` / `status` / `revoke`;
+  `scripts/minion-master-permissions.py` is kept as the legacy path for older Minion.
+- README: standing allow rules, the MCP server, compatibility row for 0.23.x.
+
 ## 0.1.1 - 2026-11-26
 
 Checked against Minion v0.22.0 (client, Hub, Workers): no command or flag changed.

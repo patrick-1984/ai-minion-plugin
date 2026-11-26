@@ -80,6 +80,24 @@ check "hook with a hanging minion: exit 0, silent, under 9 s" "[ $rc -eq 0 ] && 
 out=$(withfake env FAKE_MINION_ROLE=master MINION_CONTROL_MINION=false sh "$ROOT/hooks/session-start.sh"); rc=$?
 check "hook with a failing minion: exit 0" "[ $rc -eq 0 ]"
 
+echo "# standing allow rules and the MCP server"
+check ".mcp.json registers server minion via the wrapper" "jq -e '.mcpServers.minion.command | endswith(\"/bin/minion-ctl-mcp\")' '$ROOT/.mcp.json' >/dev/null"
+out=$(nominion sh "$ROOT/bin/minion-ctl-mcp" 2>"$WORK/e"); rc=$?
+check "mcp wrapper without minion: exit 0, nothing on stdout" "[ $rc -eq 0 ] && [ -z \"\$out\" ] && grep -q 'not on PATH' '$WORK/e'"
+out=$(withfake env FAKE_MINION_CLAUDE=no sh "$ROOT/bin/minion-ctl-mcp" 2>"$WORK/e"); rc=$?
+check "mcp wrapper with an old minion: exit 0, server off" "[ $rc -eq 0 ] && [ -z \"\$out\" ] && grep -q 'predates' '$WORK/e'"
+out=$(withfake sh "$ROOT/bin/minion-ctl-mcp" 2>/dev/null); rc=$?
+check "mcp wrapper with a current minion runs minion mcp" "[ $rc -eq 0 ] && [ \"\$out\" = 'fake minion mcp' ]"
+out=$(withfake env FAKE_MINION_ROLE=master sh "$ROOT/hooks/session-start.sh")
+check "hook, master with rules: names the rule targets" "printf '%s' \"\$out\" | grep -q 'Standing allow rules' && printf '%s' \"\$out\" | grep -q '01a00000-0000-7000-8000-000000000002: agent1'"
+out=$(withfake env FAKE_MINION_ROLE=master FAKE_MINION_RULES=no sh "$ROOT/hooks/session-start.sh")
+check "hook, master without rules: no rule line" "! printf '%s' \"\$out\" | grep -q 'Standing allow rules'"
+out=$(withfake env FAKE_MINION_ROLE=master FAKE_MINION_CLAUDE=no sh "$ROOT/hooks/session-start.sh"); rc=$?
+check "hook, master with an old minion: exit 0, no rule line" "[ $rc -eq 0 ] && [ -n \"\$out\" ] && ! printf '%s' \"\$out\" | grep -q 'Standing allow rules'"
+out=$(withfake env FAKE_MINION_ROLE=ordinary sh "$ROOT/hooks/session-start.sh")
+check "hook, ordinary session with rules: still silent" "[ -z \"\$out\" ]"
+check "allow-master points to minion claude allow" "grep -q 'minion claude allow' '$ROOT/commands/allow-master.md'"
+
 echo "# helpers with the fake minion"
 : >"$FAKE_MINION_LOG"
 check "whoami (master) shows reach" "withfake '$ROOT/bin/minion-ctl-whoami' | grep -q 'reaches 1 other Worker'"
