@@ -1,0 +1,43 @@
+#!/bin/sh
+# minion-ctl-send-reply: WRITES. Send a pipe message (pipe_send) to an agent session.
+set -u
+usage() { cat <<'H'
+Usage: minion-ctl-send-reply <worker>:<session> "<text>" [--confirmed] [--request-id ID]
+
+THIS WRITES: minion pipe_send pastes the text into the target agent's input and
+presses Enter. Without --confirmed it only shows the target's screen and sends
+nothing (exit 10). Pass --confirmed only after the human agreed to this send.
+Use it only when your operator asked you to answer another agent through the
+pipe. A message is at most 8 KiB; never put secrets in it.
+Pipe to another Worker needs a call key and the receiver's pipe_accept_from (a
+grant does not cover the pipe); refused: pipe_origin_refused, not_found, forbidden.
+H
+}
+case "${1:-}" in -h|--help|'') usage; exit 0 ;; esac
+. "$(dirname "$0")/../scripts/_lib.sh"
+mc_require_minion
+[ $# -ge 2 ] || { usage; exit 2; }
+tgt=$1; text=$2; shift 2; ok=0; rid=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --confirmed) ok=1; shift ;;
+    --request-id) [ $# -ge 2 ] || mc_die "--request-id needs a value"; rid=$2; shift 2 ;;
+    *) mc_die "unknown argument: $1 (see --help)" ;;
+  esac
+done
+[ -n "$text" ] || mc_die "empty message"
+id=$(mc_target "$tgt") || exit 1
+t=$(mc_tmpdir); trap 'rm -rf "$t"' EXIT INT TERM
+echo "target $tgt -> $id"
+mc_preview "$id" "$t/snap.json" || exit 1
+if [ "$ok" != 1 ]; then
+  echo "NOT SENT (preview only). Message that would be sent:"; printf '  %s\n' "$text"
+  echo "After the human agrees, run again with --confirmed."; exit 10
+fi
+[ -n "$rid" ] || rid=$(mc_uuidv7)
+set -- pipe_send --target "$id" --text "$text" --json
+[ -n "$rid" ] && set -- "$@" --request-id "$rid"
+"$MC_MINION" "$@"; rc=$?
+echo "exit=$rc request_id=${rid:-<minion default>}"
+[ $rc = 4 ] && echo "unknown: it may have arrived. Check minion-ctl-inbox $tgt before repeating with --request-id $rid."
+exit $rc

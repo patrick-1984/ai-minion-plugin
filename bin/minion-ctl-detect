@@ -1,0 +1,68 @@
+#!/bin/sh
+# minion-ctl-detect: read-only detection of Minion around this session.
+set -u
+case "${1:-}" in
+  -h|--help)
+    cat <<'H'
+Usage: minion-ctl-detect [--no-hub]
+
+Read-only. Detects, quickly and without side effects, whether this session runs
+under Minion and whether it has reach of its own on other Workers (a master
+session or a session that holds grants). Prints key=value lines:
+
+  minion=yes|no        minion on PATH
+  version=             minion client version
+  tmux=yes|no          inside a tmux pane ($TMUX_PANE)
+  session=             this tmux session name
+  worker=running|none  a local Worker answers "minion worker status --json" (2 s)
+  mode= paired= connected= hub_url= worker_id= worker_name=
+  reach=yes|no|unknown this session reaches at least one other Worker
+  reach_workers=N      number of other Workers workers_list returns
+  reach_names=         their names, comma separated
+
+--no-hub  skip the workers_list call (reach=unknown).
+Calls only: minion version, minion worker status --json, minion workers_list --json.
+Never prints keys, tokens or fingerprints. Exit status is always 0.
+H
+    exit 0 ;;
+esac
+. "$(dirname "$0")/../scripts/_lib.sh"
+nohub=0; [ "${1:-}" = "--no-hub" ] && nohub=1
+
+out() { printf '%s=%s\n' "$1" "$2"; }
+if ! mc_have "$MC_MINION"; then out minion no; out reach no; exit 0; fi
+out minion yes
+v=$(mc_run_to 2 "$MC_MINION" version 2>/dev/null | sed -n 's/^version: *//p' | head -n1)
+out version "$v"
+sess=""
+if [ -n "${TMUX_PANE:-}" ]; then out tmux yes; sess=$(mc_own_session); else out tmux no; fi
+out session "$sess"
+
+t=$(mc_tmpdir 2>/dev/null) || { out worker unknown; out reach unknown; exit 0; }
+trap 'rm -rf "$t"' EXIT INT TERM
+if mc_run_to 2 "$MC_MINION" worker status --json >"$t/ws.json" 2>/dev/null && [ -s "$t/ws.json" ]; then
+  out worker running
+else
+  out worker none; out reach no; exit 0
+fi
+if ! mc_have jq; then out reach unknown; out note "jq missing: no details"; exit 0; fi
+mode=$(jq -r '.mode // ""' "$t/ws.json" 2>/dev/null)
+paired=$(jq -r '.paired // false' "$t/ws.json" 2>/dev/null)
+live=$(jq -r '.connection.live // false' "$t/ws.json" 2>/dev/null)
+wid=$(jq -r '.worker_id // ""' "$t/ws.json" 2>/dev/null)
+out mode "$mode"; out paired "$paired"; out connected "$live"
+out hub_url "$(jq -r '.hub_url // ""' "$t/ws.json" 2>/dev/null | sed 's#^\(https\{0,1\}://[^/?]*\).*#\1#')"
+out worker_id "$wid"; out worker_name "$(jq -r '.name // ""' "$t/ws.json" 2>/dev/null)"
+
+if [ "$nohub" = 1 ]; then out reach unknown; exit 0; fi
+if [ -z "$sess" ] || [ "$paired" != true ] || [ "$live" != true ]; then out reach no; exit 0; fi
+if mc_run_to 3 "$MC_MINION" workers_list --json >"$t/wl.json" 2>/dev/null; then
+  n=$(jq -r --arg me "$wid" '[.workers[]? | select(.id != $me)] | length' "$t/wl.json" 2>/dev/null)
+  names=$(jq -r --arg me "$wid" '[.workers[]? | select(.id != $me) | .name] | join(",")' "$t/wl.json" 2>/dev/null)
+  case "$n" in ''|*[!0-9]*) n=0 ;; esac
+  if [ "$n" -gt 0 ]; then out reach yes; else out reach no; fi
+  out reach_workers "$n"; out reach_names "$names"
+else
+  out reach no; out reach_workers 0
+fi
+exit 0

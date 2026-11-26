@@ -1,0 +1,61 @@
+#!/bin/sh
+# minion-ctl-send-prompt: WRITES. Send a prompt to an AI agent in a session (send_text --submit).
+set -u
+usage() { cat <<'H'
+Usage: minion-ctl-send-prompt <worker>:<session> "<prompt>" [--confirmed] [--request-id ID]
+
+THIS WRITES to the target session. Without --confirmed it only shows the
+target's screen (session_snapshot, read-only) and sends nothing (exit 10).
+With --confirmed it runs:
+  minion send_text --target <worker-id>:<session> --text <prompt> --submit --request-id <id> --json
+It never passes --force, so it works with a Message grant, a Control grant and
+a master session, and it refuses a pane that does not run an AI agent.
+Pass --confirmed only after the human agreed to this exact send (or asked for it).
+Exit status of minion: 0 delivered, 3 failed_not_sent, 4 partial or unknown, 1 error.
+On 4 read the screen before anything else; repeat only on purpose with the same --request-id.
+H
+}
+case "${1:-}" in -h|--help|'') usage; exit 0 ;; esac
+. "$(dirname "$0")/../scripts/_lib.sh"
+mc_require_minion
+[ $# -ge 2 ] || { usage; exit 2; }
+tgt=$1; text=$2; shift 2; ok=0; rid=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --confirmed) ok=1; shift ;;
+    --request-id) [ $# -ge 2 ] || mc_die "--request-id needs a value"; rid=$2; shift 2 ;;
+    *) mc_die "unknown argument: $1 (see --help)" ;;
+  esac
+done
+[ -n "$text" ] || mc_die "empty prompt"
+id=$(mc_target "$tgt") || exit 1
+t=$(mc_tmpdir); trap 'rm -rf "$t"' EXIT INT TERM
+echo "target $tgt -> $id"
+mc_preview "$id" "$t/snap.json" || exit 1
+kind=$(mc_jq '.pane.input_kind // .pane.kind // ""' "$t/snap.json")
+case "$kind" in
+  agent:*|'') ;;
+  *) echo "NOT SENT: the pane runs '$kind', not an AI agent. A prompt goes to agent panes only;"
+     echo "typing into a shell needs a Control grant or master session and the human's explicit go (see the skill)."
+     exit 3 ;;
+esac
+if [ "$ok" != 1 ]; then
+  echo "NOT SENT (preview only). Prompt that would be sent:"
+  printf '  %s\n' "$text"
+  echo "Show this to the human; after they agree, run again with --confirmed."
+  exit 10
+fi
+[ -n "$rid" ] || rid=$(mc_uuidv7)
+set -- send_text --target "$id" --text "$text" --submit --json
+[ -n "$rid" ] && set -- "$@" --request-id "$rid"
+"$MC_MINION" "$@"; rc=$?
+echo "exit=$rc request_id=${rid:-<minion default>}"
+case $rc in
+  0) echo "delivered. Read the reply later with: minion-ctl-peek $tgt" ;;
+  3) echo "failed_not_sent: nothing was sent; read the note above (busy, not an agent, ...)." ;;
+  4) echo "partial or unknown: read the screen (minion-ctl-peek $tgt) before anything else; do NOT resend blindly."
+     echo "If it was not applied, repeat on purpose with --request-id $rid (never delivers twice within 10 minutes)." ;;
+  *) echo "refused or error: forbidden = level too low (ask the human for a higher grant), not_found = no access"
+     echo "or wrong name, unsupported_op = target Worker too old, rate_limited = slow down. Never retry with --force." ;;
+esac
+exit $rc

@@ -1,0 +1,41 @@
+#!/bin/sh
+# minion-ctl-whoami: the Minion role of this session. Read-only.
+set -u
+case "${1:-}" in
+  -h|--help)
+    cat <<'H'
+Usage: minion-ctl-whoami
+
+Read-only. Shows the Minion role of this session: the local Worker (name, id,
+mode, Hub, connected), this tmux session, and whether it reaches other Workers
+(a master session or grants: the Hub does not say which to a session; a person
+sees it in the Hub under Access, /access).
+Calls: minion version, minion worker status --json, minion workers_list --json.
+H
+    exit 0 ;;
+esac
+here=$(dirname "$0")
+. "$here/../scripts/_lib.sh"
+mc_require_minion
+info=$("$here/minion-ctl-detect")
+get() { printf '%s\n' "$info" | sed -n "s/^$1=//p" | head -n1; }
+printf 'minion        %s\n' "$(get version)"
+if [ "$(get worker)" != running ]; then
+  echo "worker        none answers (no local Worker running for this user)"
+  echo "role          not a Minion session"
+  exit 0
+fi
+printf 'worker        %s  (id %s)\n' "$(get worker_name)" "$(get worker_id)"
+printf 'mode          %s  paired=%s connected=%s\n' "$(get mode)" "$(get paired)" "$(get connected)"
+[ -n "$(get hub_url)" ] && printf 'hub           %s\n' "$(get hub_url)"
+if [ "$(get tmux)" = yes ]; then printf 'session       %s  (pane %s)\n' "$(get session)" "${TMUX_PANE:-}"
+else echo "session       none (not inside tmux: reach is tied to a session name)"; fi
+case "$(get reach)" in
+  yes) printf 'role          reaches %s other Worker(s): %s\n' "$(get reach_workers)" "$(get reach_names)"
+       echo "              via a grant (View/Message/Control) or a master-session nomination; levels are not listed:"
+       echo "              read first, a write above the level is refused as forbidden (nothing sent)"
+       echo "next          minion-ctl-reach (table), /minion-control:peek <worker>:<session>" ;;
+  no)  echo "role          ordinary session: its own Worker's sessions only (local socket), nothing on other Workers" ;;
+  *)   echo "role          unknown (Hub not reachable or jq missing)" ;;
+esac
+exit 0

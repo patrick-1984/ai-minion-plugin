@@ -1,0 +1,51 @@
+#!/bin/sh
+# minion-ctl-reach: what this session reaches, as a table. Read-only.
+set -u
+case "${1:-}" in
+  -h|--help)
+    cat <<'H'
+Usage: minion-ctl-reach [--no-sessions] [--json]
+
+Read-only. Lists the Workers this session reaches (minion workers_list) and,
+for each other Worker that is online, the sessions it reaches there
+(minion sessions_list --hub-worker <id>): name, pane kind, state.
+The lists do not show the level (View/Message/Control): read first, then try
+the write you were asked to do.
+--no-sessions  only the Workers.   --json  raw workers_list JSON.
+H
+    exit 0 ;;
+esac
+. "$(dirname "$0")/../scripts/_lib.sh"
+mc_require_minion
+nos=0; js=0
+for a in "$@"; do case "$a" in --no-sessions) nos=1 ;; --json) js=1 ;; *) mc_die "unknown argument: $a (see --help)" ;; esac; done
+if [ "$js" = 1 ]; then exec "$MC_MINION" workers_list --json; fi
+mc_need_jq
+t=$(mc_tmpdir); trap 'rm -rf "$t"' EXIT INT TERM
+me=$(mc_own_worker_id)
+if ! mc_run_to 15 "$MC_MINION" workers_list --json >"$t/wl.json" 2>"$t/err"; then
+  echo "workers_list refused or failed: $(cat "$t/err")"
+  echo "(forbidden: this session holds no grant and no master nomination; it reaches only its own Worker)"
+  exit 1
+fi
+printf '%-38s %-28s %-7s %-9s %s\n' WORKER-ID NAME ONLINE BUILD NOTE
+jq -r --arg me "$me" '.workers[]? | [.id, .name, (if .online then "yes" else "no" end), (.build // "-"), (if .id == $me then "this Worker (local)" else "" end)] | @tsv' "$t/wl.json" |
+while IFS="$(printf '\t')" read -r id name on build note; do
+  printf '%-38s %-28s %-7s %-9s %s\n' "$id" "$name" "$on" "$build" "$note"
+done
+[ "$nos" = 1 ] && exit 0
+jq -r --arg me "$me" '.workers[]? | select(.id != $me and .online) | [.id, .name] | @tsv' "$t/wl.json" |
+while IFS="$(printf '\t')" read -r id name; do
+  echo
+  echo "Sessions on $name ($id):"
+  if mc_run_to 15 "$MC_MINION" sessions_list --hub-worker "$id" --json >"$t/sl.json" 2>"$t/err"; then
+    printf '  %-24s %-16s %-8s %s\n' SESSION KIND STATE TARGET
+    jq -r '.sessions[]? | [.name, (.pane.kind // "-"), (.pane.state // "-")] | @tsv' "$t/sl.json" |
+    while IFS="$(printf '\t')" read -r s k st; do
+      printf '  %-24s %-16s %-8s %s\n' "$s" "$k" "$st" "$name:$s"
+    done
+  else
+    echo "  refused: $(head -c 300 "$t/err")"
+  fi
+done
+exit 0
