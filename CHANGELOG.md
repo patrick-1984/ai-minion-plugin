@@ -3,7 +3,14 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
-## 0.1.0 - unreleased
+## 0.1.1 - 2026-11-26
+
+Checked against Minion v0.22.0 (client, Hub, Workers): no command or flag changed.
+
+- README compatibility: v0.22.x row; the Worker maps the calling pane only on its own tmux server;
+  a reused request id from another caller is a `conflict`; `sessions_list` may carry `instance_id`.
+
+## 0.1.0 - 2026-11-26
 
 First version, checked against Minion v0.21.0 (client and Hub).
 

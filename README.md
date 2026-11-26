@@ -125,9 +125,14 @@ The skill binds the agent to the same rules as the core guide:
 
 | Minion | Status |
 |---|---|
+| 0.22.x | checked (v0.22.0: client, Hub, Workers). Same commands and flags as 0.21; `sessions_list` adds `instance_id` (Linux tmux) |
 | 0.21.x | checked (v0.21.0: client, Hub, Workers). Grants with View, Message, Control |
 | 0.9 - 0.20 | master sessions work; grants do not exist; refusals may differ |
 | older than 0.8.0 | cross-Worker reach not supported |
+
+From v0.22.0 the Worker maps the calling pane to a session only on its own tmux server (socket and pid from
+`$TMUX`; without `$TMUX` the pane alone, as before), so run the commands inside the session's own pane; a reused `request_id` from another caller or session is refused as
+`conflict`, so each new write needs a new request id (the CLI makes one).
 
 A Message grant needs a target Worker that announces `send_text.agent_only` (else `unsupported_op`). The
 `build` column of `minion-ctl-reach` shows each Worker's version.
