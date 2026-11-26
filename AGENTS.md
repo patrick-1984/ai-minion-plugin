@@ -1,0 +1,44 @@
+# AGENTS.md: maintaining minion-control
+
+This repository is the Claude Code plugin `minion-control` (github.com/patrick-1984/ai-minion-plugin), listed in
+the marketplace github.com/patrick-1984/marketplace with a `url` source and a `ref` tag, like the web-blink entry.
+It complements the in-repo plugin `plugins/minion/` of github.com/patrick-1984/ai-minion and must not duplicate
+its install and pairing guide.
+
+## Rule: every Minion release checks and updates this plugin
+
+For each new Minion release (tag `vX.Y.Z` of patrick-1984/ai-minion):
+
+1. Read what changed: the release notes, `minion llm-help` (`internal/llmguide/guide.md`), `docs/guides/access.md`,
+   `minion-control.md`, `session-control.md`, `pipe.md`, `api-keys-and-mcp.md`.
+2. Compare commands and flags: for every `minion <op>` used in `bin/`, `commands/`, `skills/` and
+   `scripts/minion-master-permissions.py`, run `minion <op> --help` of the new release and check every flag
+   (`--target`, `--hub-worker`, `--text`, `--submit`, `--request-id`, `--force`, `--lines`, `--after-turn-id`,
+   `--limit`, `--timeout-ms`, `--task`, `--keys`, `--choice`, `--expect`, `--json`). Check the JSON fields the
+   helpers read (`worker status`: `worker_id`, `name`, `mode`, `paired`, `hub_url`, `connection.live`;
+   `workers_list`: `workers[].id/name/online/build`; `sessions_list`: `sessions[].name/pane.kind/pane.state`;
+   `session_snapshot`: `pane`, `screen.lines`; `pipe_read`: `turns[]`, `withheld`, `reason`, `notice`).
+   Update `tests/fake-bin/minion` when a shape changes.
+3. Update refusals, levels and rules in `skills/minion-control/` to the new release; keep the README
+   compatibility table current.
+4. Run `sh tests/run.sh` and `claude plugin validate .`; run the helpers read-only against a real Worker.
+5. Bump the version in `.claude-plugin/plugin.json`, add a `CHANGELOG.md` entry, commit, tag `v<version>`,
+   publish the release.
+6. Update the marketplace entry (`ref` and `version`) in patrick-1984/marketplace.
+
+No change needed? Still record it: a CHANGELOG line "checked against Minion vX.Y.Z" in the next release.
+
+## Invariants (do not break)
+
+- Ordinary sessions get nothing: the SessionStart hook prints only when this session reaches other Workers
+  (`minion-ctl-detect` `reach=yes`). Nothing auto-loaded (hook output, command and skill descriptions,
+  manifest) tells an agent that it is or may be observed or controlled. The skill description triggers on
+  operating OTHER sessions, never on pipe/inbox wording. `tests/run.sh` checks this.
+- The hook never blocks, never fails (exit 0), never prints secrets or fingerprints, and calls only
+  `minion version`, `minion worker status --json` and `minion workers_list --json` with short timeouts.
+- Helpers are POSIX sh with `--help`, read-only unless the name contains `send`; the send helpers write only
+  with `--confirmed` and never pass `--force`.
+- No MCP server is registered by default.
+- `minion-master-permissions.py` refuses outside a session with reach, keeps a backup, is idempotent and
+  `--remove` takes out exactly its own rules.
+- English only. Tests run offline with the fake `minion` and never call a real Worker.
