@@ -3,7 +3,7 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
-## 0.2.0 - 2026-11-26
+## 0.2.0 - 2026-11-27
 
 For Minion v0.23.0 standing allow rules; keeps working with Minion v0.22 and older (the new parts switch off).
 
