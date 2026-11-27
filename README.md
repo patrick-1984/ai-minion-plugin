@@ -168,7 +168,7 @@ The skill binds the agent to the same rules as the core guide:
 
 | Minion | Status |
 |---|---|
-| 0.24.x | checked (v0.24.0). File transfer (`minion files`, MCP `file_list`/`file_pull`/`file_push`, grant flags `files_pull`/`files_push`, needs Hub and Workers on 0.24), kept sessions (`session_keep_set`, `keep` in `sessions_list`), reach table CODE and KEEP columns. `minion claude allow` default ops unchanged |
+| 0.24.x | checked (v0.24.0, v0.24.2). v0.24.1+: a Worker reconnects by itself after a standby (`minion worker reconnect` forces it); without a Hub, an op whose `--hub-worker` names another Worker is refused instead of running locally (use a Hub or a master session). File transfer (`minion files`, MCP `file_list`/`file_pull`/`file_push`, grant flags `files_pull`/`files_push`, needs Hub and Workers on 0.24), kept sessions (`session_keep_set`, `keep` in `sessions_list`), reach table CODE and KEEP columns. `minion claude allow` default ops unchanged |
 | 0.23.x | session codes (`5-667`, through the Hub), standing allow rules (`minion claude`), the MCP server `minion` of this plugin, `client_rule` in the Hub audit |
 | 0.22.x | checked (v0.22.0: client, Hub, Workers). Same commands and flags as 0.21; `sessions_list` adds `instance_id` (Linux tmux) |
 | 0.21.x | checked (v0.21.0: client, Hub, Workers). Grants with View, Message, Control |

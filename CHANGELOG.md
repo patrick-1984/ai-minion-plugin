@@ -3,6 +3,10 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.3.1 - 2026-11-27
+
+Checked against Minion v0.24.1 and v0.24.2: no command the plugin uses changed. README compatibility row: Workers reconnect after a standby (`minion worker reconnect`), and `--hub-worker` naming another Worker without a Hub is refused.
+
 ## 0.3.0 - 2026-11-27
 
 For Minion v0.24.0 (file transfer, kept sessions); keeps working with older Minion (the new parts are refused
