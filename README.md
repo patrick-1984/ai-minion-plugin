@@ -2,8 +2,8 @@
 
 A Claude Code plugin for sessions that **operate other Minion sessions**: a Minion master session, or a session
 that holds View, Message or Control grants. It gives the agent a playbook, slash commands and small helpers to
-find out what it reaches, read other sessions, prompt other agents safely, handle refusals, and run its minion
-commands without a permission prompt for each.
+find out what it reaches, read other sessions, prompt other agents safely, move files between sessions
+(Minion v0.24.0+), handle refusals, and run its minion commands without a permission prompt for each.
 
 [Minion](https://github.com/patrick-1984/ai-minion) serves tmux (ConPTY, psmux) terminal sessions on many
 machines: a Worker on each machine, a Hub with the web UI in the middle. A session reaches sessions on other
@@ -75,7 +75,26 @@ Helpers (in `bin/`, on the Bash tool's PATH while the plugin is enabled; POSIX s
 `minion-ctl-detect`, `minion-ctl-whoami`, `minion-ctl-reach`, `minion-ctl-peek`, `minion-ctl-inbox` (read-only),
 `minion-ctl-send-prompt`, `minion-ctl-send-reply` (write only with `--confirmed`; without it they show the
 target's screen and exit 10). `<worker>` is a name or id from the reach table or `self`; names are resolved to
-ids through `workers_list`, because the CLI takes only ids for other Workers.
+ids through `workers_list`, because the CLI takes only ids for other Workers. The reach table shows each
+session's code (`5-667`, Minion 0.23+) and whether it is kept after a restart (KEEP, Minion 0.24+).
+
+## Files, kept sessions and session codes (Minion v0.24.0)
+
+- **File transfer**: `minion files ls|pull|push --target <worker-id>:<session> ...` and the MCP tools
+  `file_list`, `file_pull`, `file_push` copy files and folders between this pane's folder and a session's folder
+  on another Worker; the Hub relays and keeps no content. From a session this needs a **Verified** source (a
+  prepared Claude Code terminal, `exec minion master claude`, bound as master or with its grant bound) and the
+  flag **files_pull** (View+) or **files_push** (Control) on the grant or master acceptance; both are off by
+  default. Otherwise `forbidden`. Refusals such as `path_outside_root`, `path_protected`, `files_disabled` (the
+  Worker's own switch) and `files_root_unknown` (Windows Workers) and the limits (4 GiB, 100,000 entries,
+  2 transfers per Worker) are in `skills/minion-control/references/files.md`. The skill tells the agent never to
+  put file contents into prompts and to ask the owner only for the flag the task needs.
+- **Kept sessions**: `session_keep_set` (Control or master; the **Keep after restart** checkbox in the Hub)
+  makes a Worker recreate the session with its folders and resume its Claude Code or Codex conversation when it
+  starts again. `sessions_list` reports `keep`.
+- **Session codes** such as `5-667` are targets through the Hub (`--target 5-667` with a Hub key); inside a
+  session the local daemon treats them as plain names, and a standing allow rule refuses a code without a
+  `worker_id`. The helpers keep using `<worker-id>:<session>`.
 
 ## Permission rules for a master session
 
@@ -93,7 +112,11 @@ minion claude revoke <rule-id>                                   # or --all; app
 ```
 
 It writes `mcp__minion__<op>` and `mcp__plugin_minion-control_minion__<op>` entries to `~/.claude/settings.json`
-(user scope only, with a backup) and records the targets in the Minion allowlist. Claude Code applies allow rules
+(user scope only, with a backup) and records the targets in the Minion allowlist. Default ops (the same in
+v0.24.0): `send_text`, `send_keys`, `answer`, `session_snapshot`, `session_capture`, `sessions_list`,
+`workers_list`, `pipe_send`, `pipe_read`. The file tools and `session_keep_set` are not in the default; the owner
+can add them with `--ops file_list,file_pull,...` (it warns). Without that, while an allowlist exists,
+`minion mcp` refuses `file_pull` and `file_push`, and the agent uses `minion files` through the CLI instead. Claude Code applies allow rules
 before the auto mode classifier, so these tool calls no longer prompt. Claude Code cannot limit an MCP rule by its
 arguments, so Minion does: `minion mcp` refuses a write to any target outside the rules before it is sent, reads
 the allowlist on every call, and the Hub audit names the rule of every write (`client_rule=<id>`). The Hub still
@@ -145,7 +168,8 @@ The skill binds the agent to the same rules as the core guide:
 
 | Minion | Status |
 |---|---|
-| 0.23.x | standing allow rules (`minion claude`), the MCP server `minion` of this plugin, `client_rule` in the Hub audit |
+| 0.24.x | checked (v0.24.0). File transfer (`minion files`, MCP `file_list`/`file_pull`/`file_push`, grant flags `files_pull`/`files_push`, needs Hub and Workers on 0.24), kept sessions (`session_keep_set`, `keep` in `sessions_list`), reach table CODE and KEEP columns. `minion claude allow` default ops unchanged |
+| 0.23.x | session codes (`5-667`, through the Hub), standing allow rules (`minion claude`), the MCP server `minion` of this plugin, `client_rule` in the Hub audit |
 | 0.22.x | checked (v0.22.0: client, Hub, Workers). Same commands and flags as 0.21; `sessions_list` adds `instance_id` (Linux tmux) |
 | 0.21.x | checked (v0.21.0: client, Hub, Workers). Grants with View, Message, Control |
 | 0.9 - 0.20 | master sessions work; grants do not exist; refusals may differ |

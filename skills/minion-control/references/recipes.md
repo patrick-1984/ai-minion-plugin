@@ -42,21 +42,18 @@ The same request id within 10 minutes is answered from the target's cache and ne
 
 ## The MCP server
 
-The plugin does not register an MCP server (it would appear in every session). For a master session,
-register it yourself, read-only first:
-
-```sh
-claude mcp add minion -- minion mcp                         # listing, snapshot, capture, pipe read
-claude mcp add minion-rw -- minion mcp --allow-writes       # adds session_create, send_text, send_keys, set_task, answer, pipe_send
-```
-
-The tools take `target` as `worker_id` + `session_name`; `sessions_list` lists the Worker named by
-`minion mcp --hub-worker <id>`.
+The plugin registers the server `minion` (`.mcp.json`, tools `mcp__plugin_minion-control_minion__<op>`) when
+`minion` supports `minion claude` (v0.23.0+). `minion mcp` is read-only unless the owner approved standing allow
+rules with write ops (`minion claude allow`); then its write tools reach only those targets. Tools take `target`
+as `worker_id` + `session_name`; `sessions_list` lists the Worker named by `minion mcp --hub-worker <id>`.
+From v0.24.0 it also has `file_list`, and with the local daemon and write tools `file_pull` and `file_push`
+(see [files.md](files.md)); these and `session_keep_set` are not in the default ops of a standing allow rule.
 
 ## From outside a session: the Hub API with a key
 
 With `MINION_HUB_URL` and `MINION_API_KEY_FILE` set, the same commands go to the Hub with that key, and the
-session's grants and master nomination play no part (the key's scope decides). The human creates the key in the
+session's grants and master nomination play no part (the key's scope decides). Only this way do session codes
+work as targets (`--target 5-667`). For `minion files` the key must name `file_read` / `file_write`. The human creates the key in the
 Hub (API keys). Never print or paste the key.
 
 ## Administration you cannot do from a session

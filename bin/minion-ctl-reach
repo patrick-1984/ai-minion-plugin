@@ -8,7 +8,9 @@ Usage: minion-ctl-reach [--no-sessions] [--json]
 
 Read-only. Lists the Workers this session reaches (minion workers_list) and,
 for each other Worker that is online, the sessions it reaches there
-(minion sessions_list --hub-worker <id>): name, pane kind, state.
+(minion sessions_list --hub-worker <id>): session code (Minion 0.23+ through
+the Hub, else "-"), name, pane kind, state, and KEEP ("yes" for a session its
+Worker recreates after a restart, Minion 0.24+).
 The lists do not show the level (View/Message/Control): read first, then try
 the write you were asked to do.
 --no-sessions  only the Workers.   --json  raw workers_list JSON.
@@ -39,10 +41,10 @@ while IFS="$(printf '\t')" read -r id name; do
   echo
   echo "Sessions on $name ($id):"
   if mc_run_to 15 "$MC_MINION" sessions_list --hub-worker "$id" --json >"$t/sl.json" 2>"$t/err"; then
-    printf '  %-24s %-16s %-8s %s\n' SESSION KIND STATE TARGET
-    jq -r '.sessions[]? | [.name, (.pane.kind // "-"), (.pane.state // "-")] | @tsv' "$t/sl.json" |
-    while IFS="$(printf '\t')" read -r s k st; do
-      printf '  %-24s %-16s %-8s %s\n' "$s" "$k" "$st" "$name:$s"
+    printf '  %-9s %-24s %-16s %-8s %-5s %s\n' CODE SESSION KIND STATE KEEP TARGET
+    jq -r '.sessions[]? | [(.code // "-"), .name, (.pane.kind // "-"), (.pane.state // "-"), (if .keep == true then "yes" else "-" end)] | @tsv' "$t/sl.json" |
+    while IFS="$(printf '\t')" read -r c s k st kp; do
+      printf '  %-9s %-24s %-16s %-8s %-5s %s\n' "$c" "$s" "$k" "$st" "$kp" "$name:$s"
     done
   else
     echo "  refused: $(head -c 300 "$t/err")"

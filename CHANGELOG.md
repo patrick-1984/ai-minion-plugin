@@ -3,6 +3,26 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.3.0 - 2026-11-27
+
+For Minion v0.24.0 (file transfer, kept sessions); keeps working with older Minion (the new parts are refused
+there with `unsupported_op`).
+
+- Skill: file transfer recipe and `references/files.md`: `minion files ls|pull|push`, the MCP tools `file_list`,
+  `file_pull`, `file_push`, who has file authority (a Verified session with the grant or acceptance flags
+  `files_pull` / `files_push`, API keys with `file_read` / `file_write`), the refusals (`path_outside_root`,
+  `path_protected`, `files_disabled`, `files_root_unknown` on Windows Workers, ...), the limits, never putting
+  file contents into prompts, and when to ask the owner for which flag.
+- Skill: kept sessions (`session_keep_set`, "Keep after restart" in the Hub, `keep` in `sessions_list`).
+- Skill: session codes such as `5-667` are targets through the Hub only; inside a session use
+  `<worker-id>:<session>`; a standing allow rule refuses a code without a `worker_id`; `target_not_found`.
+- `minion-ctl-reach`: CODE and KEEP columns in the session table (tests added).
+- Standing allow rules: the default ops of `minion claude allow` are unchanged in v0.24.0 and do not include the
+  file tools or `session_keep_set`; README, skill and `/minion-control:allow-master` say how to add them with
+  `--ops` and that `minion mcp` refuses them under an allowlist otherwise. The skill's permission section and the
+  MCP recipe now describe the plugin's MCP server instead of only the legacy script.
+- README: Minion v0.24.0 section, compatibility row 0.24.x.
+
 ## 0.2.0 - 2026-11-27
 
 For Minion v0.23.0 standing allow rules; keeps working with Minion v0.22 and older (the new parts switch off).

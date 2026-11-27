@@ -18,7 +18,7 @@ case "$op" in
     [ "$role" = master ] || { echo "Error: forbidden: not allowed" >&2; exit 1; }
     printf '{"workers":[{"id":"%s","name":"fake-local","online":true,"build":"v0.21.0"},{"id":"%s","name":"build-box","online":true,"build":"v0.21.0"}]}\n' "$ME" "$OTHER" ;;
   sessions_list)
-    printf '{"sessions":[{"name":"agent1","pane":{"kind":"agent:claude","state":"stable"}},{"name":"sh1","pane":{"kind":"shell","state":"stable"}}]}\n' ;;
+    printf '{"sessions":[{"code":"5-667","name":"agent1","keep":true,"pane":{"kind":"agent:claude","state":"stable"}},{"name":"sh1","pane":{"kind":"shell","state":"stable"}}]}\n' ;;
   session_snapshot)
     case "$*" in
       *:sh1*) k=shell ;;

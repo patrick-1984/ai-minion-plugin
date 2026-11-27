@@ -104,6 +104,8 @@ check "whoami (master) shows reach" "withfake '$ROOT/bin/minion-ctl-whoami' | gr
 check "whoami (ordinary) says ordinary" "withfake env FAKE_MINION_ROLE=ordinary '$ROOT/bin/minion-ctl-whoami' | grep -q 'ordinary session'"
 check "whoami without minion fails cleanly" "! nominion '$ROOT/bin/minion-ctl-whoami' 2>/dev/null"
 check "reach lists Worker and sessions" "withfake '$ROOT/bin/minion-ctl-reach' >'$WORK/r' && grep -q build-box '$WORK/r' && grep -q 'build-box:agent1' '$WORK/r'"
+check "reach shows session code and KEEP" "grep -Eq '5-667 +agent1 +agent:claude +stable +yes +build-box:agent1' '$WORK/r'"
+check "reach without code or keep shows dashes" "grep -Eq '^  - +sh1 +shell +stable +- +build-box:sh1' '$WORK/r'"
 check "reach (ordinary) reports refusal" "! withfake env FAKE_MINION_ROLE=ordinary '$ROOT/bin/minion-ctl-reach' >/dev/null"
 check "peek resolves name to id" "withfake '$ROOT/bin/minion-ctl-peek' build-box:agent1 | grep -q '01a00000-0000-7000-8000-000000000002:agent1'"
 check "peek marks screen untrusted" "withfake '$ROOT/bin/minion-ctl-peek' build-box:agent1 | grep -q untrusted"

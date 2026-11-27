@@ -10,7 +10,8 @@ its install and pairing guide.
 For each new Minion release (tag `vX.Y.Z` of patrick-1984/ai-minion):
 
 1. Read what changed: the release notes, `minion llm-help` (`internal/llmguide/guide.md`), `docs/guides/access.md`,
-   `minion-control.md`, `session-control.md`, `pipe.md`, `api-keys-and-mcp.md`.
+   `minion-control.md`, `session-control.md`, `pipe.md`, `api-keys-and-mcp.md`, `file-transfer.md`,
+   `claude-code-standing-allow.md` (and the default ops of `minion claude allow` in `internal/cli/claude_allow.go`).
 2. Compare commands and flags: for every `minion <op>` used in `bin/`, `commands/`, `skills/` and
    `scripts/minion-master-permissions.py`, run `minion <op> --help` of the new release and check every flag
    (`--target`, `--hub-worker`, `--text`, `--submit`, `--request-id`, `--force`, `--lines`, `--after-turn-id`,
@@ -38,7 +39,8 @@ No change needed? Still record it: a CHANGELOG line "checked against Minion vX.Y
   `minion version`, `minion worker status --json` and `minion workers_list --json` with short timeouts.
 - Helpers are POSIX sh with `--help`, read-only unless the name contains `send`; the send helpers write only
   with `--confirmed` and never pass `--force`.
-- No MCP server is registered by default.
+- The only MCP server is `minion` (`.mcp.json`) through `bin/minion-ctl-mcp`, which exits 0 at once when
+  minion is missing or too old; it never adds `--allow-writes`.
 - `minion-master-permissions.py` refuses outside a session with reach, keeps a backup, is idempotent and
   `--remove` takes out exactly its own rules.
 - English only. Tests run offline with the fake `minion` and never call a real Worker.

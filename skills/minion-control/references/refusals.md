@@ -18,6 +18,8 @@ unknown, 1 error (a refusal by the Hub is an error), 2 usage.
 | `failed_not_sent` reason `busy` (multi-line to a busy non-agent program) | Nothing typed. | Send when the session is idle. |
 | `unknown`, warning `hub_call_lost` | The connection ended before the answer: it may have been applied. | Read the screen first. Repeat only on purpose with the same `--request-id` (never applied twice within 10 minutes). |
 | `rate_limited` | Too many forwarded calls (a Worker gets about 8 in flight, 16 open streams; the pipe has its own limits and daily budget). | Slow down (20-60 s between polls); retry later once. |
+| `target_not_found` | A session code (`5-667`) that is unknown, not visible to you, or used without a Hub. | Use `<worker-id>:<session>` from `minion-ctl-reach`. |
+| File transfer refusals (`files_disabled`, `files_root_unknown`, `path_outside_root`, `path_protected`, ...) | See [files.md](files.md). | Nothing published. |
 | `not_shared` | The target session is not shared by its Worker. | A grant and `--force` never override it. Ask the human to share it in the Hub. |
 | `worker_offline` | The target Worker is not connected. | Report; try later. |
 | preview-only Worker | The target Worker only shows screens. | No writes there; report. |
