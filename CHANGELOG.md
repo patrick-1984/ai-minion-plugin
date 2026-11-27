@@ -3,6 +3,26 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.4.0 - 2026-11-27
+
+For Minion v0.26.0 (one-step, many-to-many grants with file and app boxes) and v0.25.0 (app installs); checked
+against v0.24.3 (fixes only, no command the plugin uses changed).
+
+- Skill, `references/files.md`, `requesting-access.md`, `refusals.md`, README and `/minion-control:allow-master`:
+  file transfer from a session no longer needs a verified source, `grant_bind` or a prepared terminal. A normal
+  grant with the box **Receive files** (`files_pull`) or **Send files** (`files_push`, Control) is enough, saved
+  in one step. The agent now asks the owner to "add a grant from <this session> to <target> with Receive files /
+  Send files ticked".
+- Grants are described as many-to-many: From one session, every shared session of a Worker, or Everyone
+  (administrators); To one or several sessions or every shared session of a Worker.
+- App installs on Android Workers (new recipe R7 and a section in `references/files.md`): `minion apps install
+  --target <android worker> <path in Minion files> [--allow-new]`, `minion apps status`, MCP `app_install` /
+  `app_install_status`, the box **Install apps** (`apps_install`, Control), API key action `app_install`, the
+  one confirmation on the device for a first install, outcomes and exit codes. Kept sessions and several agents
+  are now R8 and R9.
+- README: compatibility rows 0.26.x and 0.25.x, 0.24.x row lists v0.24.3. `minion claude allow` default ops
+  unchanged (`app_install` is not in them).
+
 ## 0.3.1 - 2026-11-27
 
 Checked against Minion v0.24.1 and v0.24.2: no command the plugin uses changed. README compatibility row: Workers reconnect after a standby (`minion worker reconnect`), and `--hub-worker` naming another Worker without a Hub is refused.

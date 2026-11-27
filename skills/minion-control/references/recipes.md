@@ -47,13 +47,14 @@ The plugin registers the server `minion` (`.mcp.json`, tools `mcp__plugin_minion
 rules with write ops (`minion claude allow`); then its write tools reach only those targets. Tools take `target`
 as `worker_id` + `session_name`; `sessions_list` lists the Worker named by `minion mcp --hub-worker <id>`.
 From v0.24.0 it also has `file_list`, and with the local daemon and write tools `file_pull` and `file_push`
-(see [files.md](files.md)); these and `session_keep_set` are not in the default ops of a standing allow rule.
+(see [files.md](files.md)), and from v0.25.0 `app_install` (write) and `app_install_status`; the file tools,
+`app_install` and `session_keep_set` are not in the default ops of a standing allow rule.
 
 ## From outside a session: the Hub API with a key
 
 With `MINION_HUB_URL` and `MINION_API_KEY_FILE` set, the same commands go to the Hub with that key, and the
 session's grants and master nomination play no part (the key's scope decides). Only this way do session codes
-work as targets (`--target 5-667`). For `minion files` the key must name `file_read` / `file_write`. The human creates the key in the
+work as targets (`--target 5-667`). For `minion files` the key must name `file_read` / `file_write`, for `minion apps install` `app_install`. The human creates the key in the
 Hub (API keys). Never print or paste the key.
 
 ## Administration you cannot do from a session

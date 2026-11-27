@@ -23,13 +23,14 @@ on those targets only; a write to any other target is refused before it is sent.
 lists the rules, `minion claude revoke <id>|--all` removes them at once, and the Hub audit names the rule of
 every write.
 
-Default ops (unchanged in Minion v0.24.0): `send_text`, `send_keys`, `answer`, `session_snapshot`,
+Default ops (unchanged up to Minion v0.26.0): `send_text`, `send_keys`, `answer`, `session_snapshot`,
 `session_capture`, `sessions_list`, `workers_list`, `pipe_send`, `pipe_read`. File transfer (`file_list`,
-`file_pull`, `file_push`) and `session_keep_set` are not in it. Only if the human wants this session to move
+`file_pull`, `file_push`), app installs (`app_install`, `app_install_status`) and `session_keep_set` are not in it. Only if the human wants this session to move
 files without a prompt, add them explicitly, for example
 `--ops send_text,send_keys,answer,session_snapshot,session_capture,sessions_list,workers_list,pipe_send,pipe_read,file_list,file_pull`
-(the command warns for each non-default op; add `file_push` only when pushing is wanted). This does not give
-file authority: the Hub still needs a Verified session and the grant flags `files_pull` / `files_push`. Name
+(the command warns for each non-default op; add `file_push` or `app_install` only when pushing or installing is
+wanted). This does not give file or install authority: the Hub still needs a grant (or master acceptance) with the
+box Receive files (`files_pull`), Send files (`files_push`) or Install apps (`apps_install`) ticked. Name
 targets by Worker id and session name: a session code such as `5-667` is not a rule target.
 
 1. Run `minion claude status` and tell the human what is already allowed.

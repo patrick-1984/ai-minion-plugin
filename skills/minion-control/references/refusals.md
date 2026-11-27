@@ -7,7 +7,7 @@ unknown, 1 error (a refusal by the Hub is an error), 2 usage.
 | Answer | Meaning | What you do |
 |---|---|---|
 | `not_found` | This session holds nothing on that target now: no grant covers it, it expired, was revoked or is suspended, the target does not accept control from your Worker, or the id/name is wrong. The Hub does not say which, nor whether the target exists. | Compare with `minion-ctl-reach`. Then ask the human (Hub: **Access > Why?**). |
-| `forbidden` "not allowed" | You reach the target, but not for this operation: typing with View; `send_keys`, `set_task`, `answer` or a shell pane with Message. With no grant and no nomination at all, every call to another Worker is `forbidden`. | Nothing was sent. Ask for a higher level, naming source session, target and level. |
+| `forbidden` "not allowed" | You reach the target, but not for this operation: typing with View; `send_keys`, `set_task`, `answer` or a shell pane with Message; a file transfer or app install without the box (Receive files, Send files, Install apps) on the grant. With no grant and no nomination at all, every call to another Worker is `forbidden`. | Nothing was sent. Ask for a higher level or the box, naming source session, target, level and box (one step on Add grant or Edit). |
 | `forbidden` "a Message grant sends prompts only" | `send_text --force` on a Message grant. | Send without `--force`, or ask for Control. |
 | `invalid_argument` "a Message grant sends submitted prompts only: set submit" | `send_text` without `--submit` on a Message grant. | Add `--submit`. |
 | `forbidden` "the grant was removed or changed" | The grant changed between your call and delivery. Nothing written. | Report; do not retry in a loop. |
@@ -19,7 +19,7 @@ unknown, 1 error (a refusal by the Hub is an error), 2 usage.
 | `unknown`, warning `hub_call_lost` | The connection ended before the answer: it may have been applied. | Read the screen first. Repeat only on purpose with the same `--request-id` (never applied twice within 10 minutes). |
 | `rate_limited` | Too many forwarded calls (a Worker gets about 8 in flight, 16 open streams; the pipe has its own limits and daily budget). | Slow down (20-60 s between polls); retry later once. |
 | `target_not_found` | A session code (`5-667`) that is unknown, not visible to you, or used without a Hub. | Use `<worker-id>:<session>` from `minion-ctl-reach`. |
-| File transfer refusals (`files_disabled`, `files_root_unknown`, `path_outside_root`, `path_protected`, ...) | See [files.md](files.md). | Nothing published. |
+| File transfer refusals (`files_disabled`, `files_root_unknown`, `path_outside_root`, `path_protected`, ...) and app install outcomes (`refused`, `needs_confirmation_on_device`) | See [files.md](files.md). | Nothing published or installed. |
 | `not_shared` | The target session is not shared by its Worker. | A grant and `--force` never override it. Ask the human to share it in the Hub. |
 | `worker_offline` | The target Worker is not connected. | Report; try later. |
 | preview-only Worker | The target Worker only shows screens. | No writes there; report. |

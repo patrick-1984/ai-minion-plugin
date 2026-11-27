@@ -1,4 +1,4 @@
-# File transfer (Minion v0.24.0 or later)
+# File transfer (Minion v0.24.0 or later) and app installs (v0.25.0 or later)
 
 `minion files ls|pull|push` and the MCP tools `file_list`, `file_pull`, `file_push` copy files and folders
 between the folder of a session on another Worker and a caller. The Hub admits every transfer and relays the
@@ -7,16 +7,17 @@ bytes; it keeps no content. Guide in the Minion docs: `docs/guides/file-transfer
 ## When you have file authority
 
 From inside a session (no Hub configured in that shell; the CLI and `minion mcp` talk to the local daemon) the
-caller end is **this pane's current folder**, and the Hub allows a transfer only for a **Verified** source:
+caller end is **this pane's current folder**. From Minion v0.26.0 the Hub decides a file request like every other
+call: one live grant (or one applicable master acceptance) that covers this session, this target and the box:
 
-1. this session is a prepared Claude Code terminal (`exec minion master claude` as the pane's process, Linux)
-   and is either the **bound master** or holds a grant **bound** to that terminal (`grant_bind`); and
-2. the grant (or, for a bound master, the target Worker's master acceptance) has the flag **files_pull** (list
-   and pull; level View or higher) or **files_push** (push; level Control). Both are off by default.
+- **Receive files from target** (`files_pull`): list and pull, at any level;
+- **Send files to target** (`files_push`): push, needs Control.
 
-An ordinary grant or a name-only nomination is a **Claimed** source: every file request is `forbidden`, with a
-message that says how to bind the session and set the flags. Run the commands inside this session's own pane
-(the daemon sends them on the master lane only when the process descends from the pane's process).
+Both boxes are off until the owner ticks them; Control ticks neither. They are saved with the grant in one step
+(**Access > Grants > Add grant**): no bind (`grant_bind` is deprecated), no prepared terminal, no verified source,
+no second confirmation. A master acceptance has the same boxes on **Access > Minion control**. A grant pinned to
+one terminal before v0.26.0 keeps that restriction (it works only from that terminal). Run the commands inside
+this session's own pane. A running transfer is decided again by the same rule, so a revoke stops it.
 
 Outside a session, with `MINION_HUB_URL` and an API key, the CLI's current folder is the caller end and the key
 needs the named actions `file_read` (list, pull) and `file_write` (push). A key with "everything" or a wildcard,
@@ -55,23 +56,23 @@ minion files push --target <worker-id>:<session> ./fix.patch --as patches/fix.pa
 - Before a transfer, check the target's folder (`minion files ls` or a peek): an agent there can `cd`, and a
   session in the home folder is refused.
 
-## When to ask the owner for the file flags
+## When to ask the owner for the file boxes
 
-Ask when the human asked for a transfer and you get `forbidden` on a file request. Name exactly what to set:
+Ask when the human asked for a transfer and you get `forbidden` on a file request. Name exactly what to set, in
+one step on **Access > Grants > Add grant** (or **Edit** on the existing grant's row):
 
-- this session must be a prepared Claude Code terminal (`exec minion master claude`), bound as master or with its
-  grant bound (`grant_bind`) to that terminal;
-- on the grant (Access > Grants) or the master acceptance: **files_pull** for list and pull (View or higher),
-  **files_push** for push (Control);
-- Hub and both Workers on v0.24.0 or later.
+- "add a grant from `<this session>` on `<this Worker>` to `<target session>` on `<target Worker>` with
+  **Receive files** ticked" (list and pull; any level), or **Send files** ticked (push; level Control);
+- Hub and both Workers on v0.26.0 or later for the one-step boxes on an ordinary session (v0.24.x and v0.25.x
+  still need a verified, bound terminal there).
 
-Do not ask for flags "just in case": ask for the one the task needs (pull only: `files_pull`).
+Do not ask for boxes "just in case": ask for the one the task needs (pull only: Receive files).
 
 ## Refusals
 
 | Answer | Meaning | What you do |
 |---|---|---|
-| `forbidden` | No file authority: Claimed source, flag not set, level too low, or a key without `file_read`/`file_write`. | Ask the owner (section above). Nothing was sent. |
+| `forbidden` | No file authority: no grant or acceptance with the box, level too low for Send files, or a key without `file_read`/`file_write`. | Ask the owner (section above). Nothing was sent. |
 | `unsupported_op` | Hub or target Worker older than v0.24.0. | Ask to update; no other route. |
 | `files_disabled` | The Worker's local switch `file_transfer` (`off`, `send_only`, `receive_only`) refuses it. The Hub cannot lift it. | Report; only someone on that Worker can change it. |
 | `files_root_unknown` | No usable session folder: always on a Windows Worker in v0.24.0. | Report; file transfer is not available there. |
@@ -83,5 +84,48 @@ Do not ask for flags "just in case": ask for the one the task needs (pull only: 
 | `integrity_failed` | A checksum did not match; nothing was published. | Retry once; report if it repeats. |
 | Outcome `partial` / `unknown` (exit 4) | Some files of a folder published, or the receipt was lost. | Read the result and list the destination before anything else. |
 
-Revoking or unbinding a grant, removing a flag, ending the master or unsharing a session stops a running
+Revoking or changing a grant, clearing a box, ending the master or unsharing a session stops a running
 transfer; nothing is published.
+
+## App installs on Android Workers (v0.25.0)
+
+The Minion app on an Android Worker (phone, tablet, TV box) installs other apps without adb. Docs:
+`docs/guides/android-apps.md`.
+
+```sh
+minion files push   --target <android-worker-id>:<session> ./example.apk          # into Minion files
+minion apps install --target <android-worker> example.apk --allow-new [--json]    # new app: --allow-new
+minion files push   --target <android-worker-id>:<session> ./example-1.1.apk --overwrite
+minion apps install --target <android-worker> example-1.1.apk                     # update: no flag
+minion apps status  --target <android-worker> [--json]
+```
+
+- `--target` is the Worker's id or name; the path is relative to its **Minion files** folder (a regular `*.apk`,
+  no `..`, no symbolic link, at most 512 MiB). On Android every transfer uses that folder.
+- MCP: `app_install` (a write tool; only with writes allowed and not in the default ops of `minion claude
+  allow`) and `app_install_status` (read).
+- **Who may install**: owners and administrators; an API key only when its scope names `app_install` (not
+  `everything`, a wildcard, `operate` or `file_write`); a session on another Worker only through a **Control**
+  grant or master acceptance with the box **Install apps** (`apps_install`, off by default, never implied by Send
+  files). From v0.26.0 that box is saved with the grant in one step. Ask the owner for exactly: "add a grant from
+  `<this session>` to `<android Worker session>` at Control with Send files and Install apps ticked". A session on
+  the Android device itself cannot install (refused).
+- **First install of a new app**: Android asks once on the device. The outcome is `needs_confirmation_on_device`:
+  tell the human to press **Install <app>** on the Minion screen (D-pad center on a TV) or its notification, then
+  check `minion apps status`. Updates of apps Minion installed are silent on Android 12+ (10 and 11 always ask).
+- The app checks package, version and signer: no downgrade, same signer as the installed app, `--allow-new` for
+  an app not installed yet, never Minion itself. `minion apps status` shows `ready: no` while **Install unknown
+  apps** is off for Minion on the device (only the human there can switch it on).
+
+| Outcome | Exit | Meaning | What you do |
+|---|---|---|---|
+| `installed` | 0 | Android installed it. | Report. |
+| `needs_confirmation_on_device` | 0 | First install: a press on the device is needed. | Tell the human; check `minion apps status` later. |
+| `installing` | 0 | Still checking or installing. | `minion apps status` later, once. |
+| `refused` | 3 | A check refused the APK (signer, downgrade, `--allow-new` missing, Minion itself), or cancelled on the device. | Report the reason; do not try another APK or route. |
+| `failed` | 1 | Android or the handover failed. | Report the reason. |
+| `forbidden` | 1 | No Install apps box, level below Control, or a key without `app_install`. | Ask the owner (above). |
+| `unsupported_op` | 1 | Hub or target Worker older than v0.25.0 (app installs exist only on Android Workers). | Report. |
+
+Install only what the human asked for, name package and target first, and never ask for `apps_install` just in
+case: an installed app runs with its own permissions and can start at boot.

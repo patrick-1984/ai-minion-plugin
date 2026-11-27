@@ -3,7 +3,7 @@
 A Claude Code plugin for sessions that **operate other Minion sessions**: a Minion master session, or a session
 that holds View, Message or Control grants. It gives the agent a playbook, slash commands and small helpers to
 find out what it reaches, read other sessions, prompt other agents safely, move files between sessions
-(Minion v0.24.0+), handle refusals, and run its minion commands without a permission prompt for each.
+(Minion v0.24.0+), install apps on Android Workers (v0.25.0+), handle refusals, and run its minion commands without a permission prompt for each.
 
 [Minion](https://github.com/patrick-1984/ai-minion) serves tmux (ConPTY, psmux) terminal sessions on many
 machines: a Worker on each machine, a Hub with the web UI in the middle. A session reaches sessions on other
@@ -51,12 +51,13 @@ or controlled.
 | Role | How you tell | What it can do |
 |---|---|---|
 | Ordinary session | `minion-ctl-whoami`: "ordinary session" | its own Worker's shared sessions, locally; nothing on other Workers |
-| Session with grants | "reaches N other Worker(s)" | View: read. Message: prompts to agent panes (`--submit`, no `--force`). Control: also shells, keys, `set_task`, `answer` |
+| Session with grants | "reaches N other Worker(s)" | View: read. Message: prompts to agent panes (`--submit`, no `--force`). Control: also shells, keys, `set_task`, `answer`. Boxes on the grant: Receive files, Send files (Control), Install apps (Control) |
 | Master session | "reaches N other Worker(s)" | every Worker that accepts control from its Worker: read, prompts and typing |
 
 A session does not learn from the Hub whether its reach comes from a grant or a master nomination, nor the
 level; the skill explains how to read first and handle `forbidden`. Grants are made by people in the Hub UI
-(**Access > Grants**, `/access/grants`); master sessions on **Access > Minion control**. The agent cannot
+(**Access > Grants > Add grant**, `/access/grants`, one step: From one session, every shared session of a Worker
+or Everyone (administrators); To one or several sessions or every shared session of a Worker); master sessions on **Access > Minion control**. The agent cannot
 create or widen either.
 
 ## Commands
@@ -78,17 +79,23 @@ target's screen and exit 10). `<worker>` is a name or id from the reach table or
 ids through `workers_list`, because the CLI takes only ids for other Workers. The reach table shows each
 session's code (`5-667`, Minion 0.23+) and whether it is kept after a restart (KEEP, Minion 0.24+).
 
-## Files, kept sessions and session codes (Minion v0.24.0)
+## Files, app installs, kept sessions and session codes (Minion v0.24.0 to v0.26.0)
 
 - **File transfer**: `minion files ls|pull|push --target <worker-id>:<session> ...` and the MCP tools
   `file_list`, `file_pull`, `file_push` copy files and folders between this pane's folder and a session's folder
-  on another Worker; the Hub relays and keeps no content. From a session this needs a **Verified** source (a
-  prepared Claude Code terminal, `exec minion master claude`, bound as master or with its grant bound) and the
-  flag **files_pull** (View+) or **files_push** (Control) on the grant or master acceptance; both are off by
-  default. Otherwise `forbidden`. Refusals such as `path_outside_root`, `path_protected`, `files_disabled` (the
+  on another Worker; the Hub relays and keeps no content. From Minion v0.26.0 an ordinary session with a normal
+  grant is enough: the grant (or master acceptance) needs the box **Receive files** (`files_pull`, any level) or
+  **Send files** (`files_push`, Control), saved with the grant in one step; no bind, no prepared terminal, no
+  verified source. Both are off by default. Otherwise `forbidden`, and the agent asks the owner to "add a grant
+  from <this session> to <target> with Receive files / Send files ticked". Refusals such as `path_outside_root`, `path_protected`, `files_disabled` (the
   Worker's own switch) and `files_root_unknown` (Windows Workers) and the limits (4 GiB, 100,000 entries,
   2 transfers per Worker) are in `skills/minion-control/references/files.md`. The skill tells the agent never to
-  put file contents into prompts and to ask the owner only for the flag the task needs.
+  put file contents into prompts and to ask the owner only for the box the task needs.
+- **App installs** (v0.25.0): copy an APK into an Android Worker's Minion files folder with `minion files push`,
+  then `minion apps install --target <android-worker> <path> [--allow-new]`; `minion apps status` shows
+  readiness, the last attempt and the APK files. MCP tools `app_install` and `app_install_status`. Needs a Control
+  grant with the box **Install apps** (`apps_install`), or an owner, administrator or API key naming `app_install`.
+  The first install of a new app needs one confirmation on the device.
 - **Kept sessions**: `session_keep_set` (Control or master; the **Keep after restart** checkbox in the Hub)
   makes a Worker recreate the session with its folders and resume its Claude Code or Codex conversation when it
   starts again. `sessions_list` reports `keep`.
@@ -112,9 +119,9 @@ minion claude revoke <rule-id>                                   # or --all; app
 ```
 
 It writes `mcp__minion__<op>` and `mcp__plugin_minion-control_minion__<op>` entries to `~/.claude/settings.json`
-(user scope only, with a backup) and records the targets in the Minion allowlist. Default ops (the same in
-v0.24.0): `send_text`, `send_keys`, `answer`, `session_snapshot`, `session_capture`, `sessions_list`,
-`workers_list`, `pipe_send`, `pipe_read`. The file tools and `session_keep_set` are not in the default; the owner
+(user scope only, with a backup) and records the targets in the Minion allowlist. Default ops (the same up to
+v0.26.0): `send_text`, `send_keys`, `answer`, `session_snapshot`, `session_capture`, `sessions_list`,
+`workers_list`, `pipe_send`, `pipe_read`. The file tools, `app_install` and `session_keep_set` are not in the default; the owner
 can add them with `--ops file_list,file_pull,...` (it warns). Without that, while an allowlist exists,
 `minion mcp` refuses `file_pull` and `file_push`, and the agent uses `minion files` through the CLI instead. Claude Code applies allow rules
 before the auto mode classifier, so these tool calls no longer prompt. Claude Code cannot limit an MCP rule by its
@@ -168,7 +175,9 @@ The skill binds the agent to the same rules as the core guide:
 
 | Minion | Status |
 |---|---|
-| 0.24.x | checked (v0.24.0, v0.24.2). v0.24.1+: a Worker reconnects by itself after a standby (`minion worker reconnect` forces it); without a Hub, an op whose `--hub-worker` names another Worker is refused instead of running locally (use a Hub or a master session). File transfer (`minion files`, MCP `file_list`/`file_pull`/`file_push`, grant flags `files_pull`/`files_push`, needs Hub and Workers on 0.24), kept sessions (`session_keep_set`, `keep` in `sessions_list`), reach table CODE and KEEP columns. `minion claude allow` default ops unchanged |
+| 0.26.x | checked (v0.26.0). Grants are many-to-many and saved in one step (From one session / every shared session of a Worker / Everyone (administrators); To one or several sessions / every shared session of a Worker); the boxes Receive files (`files_pull`), Send files (`files_push`, Control) and Install apps (`apps_install`, Control) work from an ordinary session: no bind (`grant_bind` deprecated), no prepared terminal, no verified source. `minion claude allow` default ops unchanged |
+| 0.25.x | checked (v0.25.0). App installs on Android Workers: `minion apps install` / `minion apps status`, MCP `app_install` / `app_install_status`, grant box `apps_install`, API key action `app_install`; first install of a new app needs one confirmation on the device. File boxes from a session still need a verified, bound terminal |
+| 0.24.x | checked (v0.24.0, v0.24.2, v0.24.3; v0.24.3 fixes only, no command changed) (v0.24.0, v0.24.2). v0.24.1+: a Worker reconnects by itself after a standby (`minion worker reconnect` forces it); without a Hub, an op whose `--hub-worker` names another Worker is refused instead of running locally (use a Hub or a master session). File transfer (`minion files`, MCP `file_list`/`file_pull`/`file_push`, grant flags `files_pull`/`files_push`, needs Hub and Workers on 0.24), kept sessions (`session_keep_set`, `keep` in `sessions_list`), reach table CODE and KEEP columns. `minion claude allow` default ops unchanged |
 | 0.23.x | session codes (`5-667`, through the Hub), standing allow rules (`minion claude`), the MCP server `minion` of this plugin, `client_rule` in the Hub audit |
 | 0.22.x | checked (v0.22.0: client, Hub, Workers). Same commands and flags as 0.21; `sessions_list` adds `instance_id` (Linux tmux) |
 | 0.21.x | checked (v0.21.0: client, Hub, Workers). Grants with View, Message, Control |
