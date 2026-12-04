@@ -3,6 +3,12 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.4.1 - 2026-12-04
+
+Checked against Minion v0.27.0: no command, flag, JSON field or default op the plugin uses changed. Invitation
+codes (`minion worker up --server <hub> --code <code>`), the new invitation operations and the withdrawal list
+belong to installing and pairing, which the "minion" plugin covers. README compatibility row 0.27.x.
+
 ## 0.4.0 - 2026-11-27
 
 For Minion v0.26.0 (one-step, many-to-many grants with file and app boxes) and v0.25.0 (app installs); checked
