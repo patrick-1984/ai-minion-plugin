@@ -36,8 +36,8 @@ Duet), listed in the marketplace with a `git-subdir` source (`path` `app`). It s
 the invariants below are minion-control's. Its own rules:
 
 - For each Minion release: `sh app/tools/pin-release.sh X.Y.Z` (cosign-verifies the release's `checksums.txt`
-  and pins it), `sh app/tests/run.sh`, and the Windows test `app/tests/fetch-test.ps1` in CI; the plugin version
-  is the pinned Minion version.
+  and pins it), `sh app/tests/run.sh` and `sh app/tests/run.sh --pinned` (also run on tags), and the Windows
+  test `app/tests/fetch-test.ps1` in CI; the plugin version is the pinned Minion version.
 - No binary and no top-level `bin/` in `app/`; `minion-app.mcpb` is always a fresh pack of `app/bundle/`
   (`python3 app/tools/pack.py`).
 - The launchers run a program only when its archive matches the pinned checksum, write only into

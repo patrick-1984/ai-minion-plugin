@@ -56,8 +56,9 @@ if [ ! -x "$bin" ]; then
 	trap 'rm -rf "$tmp"' EXIT
 	url=https://github.com/patrick-1984/ai-minion/releases/download/v$version/$asset
 	printf 'minion-app: downloading %s\n' "$url" >&2
-	curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 2 -o "$tmp/$asset" "$url" ||
-		fail "the download of $url failed (the first start needs the network)"
+	# -q first: no ~/.curlrc; stdout belongs to the server.
+	curl -q -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 2 --connect-timeout 20 --max-time 300 \
+		-o "$tmp/$asset" "$url" >&2 || fail "the download of $url failed (the first start needs the network)"
 	got=$(sha256 "$tmp/$asset")
 	[ "$got" = "$want" ] || fail "$asset does not match the pinned checksum (got $got, want $want): refused"
 	mkdir "$tmp/out"
@@ -69,11 +70,11 @@ if [ ! -x "$bin" ]; then
 	mv -f "$tmp/out/minion" "$bin"
 	rm -rf "$tmp"
 	trap - EXIT
-	# Programs of other versions are no longer used (hidden folders are
-	# downloads of launchers running right now).
-	for old in "$programs"/*; do
-		[ "$old" = "$dir" ] || rm -rf "$old"
-	done
+	# Programs of other versions are no longer used. A folder written in the
+	# last day may belong to a launcher of another plugin version starting
+	# right now (an update), so it stays until a later download; hidden folders
+	# are downloads in progress.
+	find "$programs" -mindepth 1 -maxdepth 1 -type d ! -name '.*' ! -name "$version" -mtime +0 -exec rm -rf {} + 2>/dev/null || true
 fi
 
 # The guide has people write the Hub address into config.json by hand, which

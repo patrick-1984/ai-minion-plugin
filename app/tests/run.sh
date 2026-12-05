@@ -12,6 +12,20 @@ ko() { fail=$((fail + 1)); printf 'FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf ' 
 check() { if eval "$2"; then ok "$1"; else ko "$1" "$2"; fi; }
 sum256() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1"; else sha256sum "$1"; fi | awk '{print $1}'; }
 
+# --pinned: the release check. The plugin may be published only when the
+# bundle is pinned: one SHA-256 line for each archive the launchers fetch.
+if [ "${1:-}" = --pinned ]; then
+	V=$(sed -n 1p "$APP/bundle/server/VERSION")
+	for a in darwin_arm64.tar.gz darwin_amd64.tar.gz windows_amd64_preview.zip windows_arm64_preview.zip; do
+		n=$(awk -v f="minion_${V}_$a" '$2 == f && $1 ~ /^[0-9a-f]+$/ && length($1) == 64' "$APP/bundle/server/checksums.txt" | wc -l)
+		if [ "$n" -eq 1 ]; then ok "pinned: minion_${V}_$a"; else ko "pinned: minion_${V}_$a (run tools/pin-release.sh $V)"; fi
+	done
+	check "the packed bundle is the pinned one" "python3 '$APP/tools/pack.py' --check >/dev/null"
+	echo "passed $pass, failed $fail"
+	[ "$fail" -eq 0 ]
+	exit
+fi
+
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT INT TERM
 
@@ -47,6 +61,10 @@ EOF
 cat >"$FAKE/curl" <<'EOF'
 #!/bin/sh
 out= url=
+# A user's ~/.curlrc can make curl print to stdout; the launcher must turn it
+# off (-q first) and keep curl's stdout away from the server's.
+[ "${1:-}" = -q ] || echo "curl was called without -q first" >>"$FAKE_LOG.bad"
+echo "curl output on stdout"
 while [ $# -gt 0 ]; do
 	case $1 in -o) out=$2; shift ;; --proto | --proto-redir | --retry) shift ;; -*) ;; *) url=$1 ;; esac
 	shift
@@ -96,6 +114,7 @@ STATE=$HOMEDIR/.minion-claude-app
 bundle 9.8.7 "$(pins 9.8.7)"
 run MINION_SERVER=https://hub.example
 check "first start runs minion mcp --allow-writes" "[ $RC -eq 0 ] && [ \"\$OUT\" = 'args=mcp --allow-writes mode=claude state=$STATE server=https://hub.example stdin=ping' ]"
+check "curl: -q first, nothing on the server's stdout" "[ ! -e '$FAKE_LOG.bad' ]"
 check "first start downloaded the pinned asset once" "[ \"\$(calls)\" = 1 ] && grep -qx 'https://github.com/patrick-1984/ai-minion/releases/download/v9.8.7/minion_9.8.7_darwin_arm64.tar.gz' '$FAKE_LOG'"
 check "the program is cached in the state folder" "[ -x '$STATE/program/9.8.7/minion' ]"
 check "the state folder is private" "[ \"\$(ls -ld '$STATE' | cut -c1-10)\" = drwx------ ]"
@@ -146,7 +165,11 @@ check "Intel Macs get the amd64 archive" "[ $RC -eq 0 ] && grep -q 'minion_9.8.7
 bundle 9.8.8 "$(pins 9.8.8)"
 run
 check "a new version downloads its program" "[ $RC -eq 0 ] && [ -x '$STATE/program/9.8.8/minion' ] && grep -q 'v9.8.8/minion_9.8.8_darwin_arm64' '$FAKE_LOG'"
-check "the old version's program is removed" "[ ! -e '$STATE/program/9.8.7' ]"
+check "another version written today stays (its launcher may be starting)" "[ -x '$STATE/program/9.8.7/minion' ]"
+rm -rf "$STATE/program/9.8.8"
+touch -t 202001010000 "$STATE/program/9.8.7"
+run
+check "an older version's program is removed at the next download" "[ $RC -eq 0 ] && [ ! -e '$STATE/program/9.8.7' ] && [ -x '$STATE/program/9.8.8/minion' ]"
 
 run FAKE_OS=Linux
 check "only macOS" "[ $RC -ne 0 ] && grep -q 'for macOS' '$WORK/err'"

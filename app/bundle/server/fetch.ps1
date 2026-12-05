@@ -3,7 +3,8 @@
 #
 # Makes sure the program of the pinned Minion version (VERSION) is in the state
 # folder of this Claude app installation (MINION_STATE_DIR, set by launch.cmd)
-# and prints its path: the only output on stdout. A missing program is
+# and prints its path (launch.cmd discards it and builds the same path itself,
+# so that no path passes through the console code page). A missing program is
 # downloaded once over HTTPS and accepted only when its SHA-256 equals the line
 # of the pinned checksums.txt (the release's signed list, copied into the
 # plugin); later starts need no network. Messages go to stderr (the app's log).
@@ -55,7 +56,7 @@ try {
         [Console]::Error.WriteLine("minion-app: downloading $url")
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         try {
-            Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
+            Invoke-WebRequest -UseBasicParsing -TimeoutSec 300 -Uri $url -OutFile $zip
         } catch {
             Fail "the download of $url failed (the first start needs the network): $($_.Exception.Message)"
         }
@@ -73,10 +74,13 @@ try {
         Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
 
-    # Programs of other versions are no longer used; a running one stays until
-    # a later start (hidden folders are downloads of launchers running now).
+    # Programs of other versions are no longer used. A folder written in the
+    # last day may belong to a launcher of another plugin version starting
+    # right now (an update), and a running program cannot be removed: both stay
+    # until a later download. Hidden folders are downloads in progress.
+    $cutoff = (Get-Date).AddDays(-1)
     Get-ChildItem -LiteralPath $programs -Directory |
-        Where-Object { $_.Name -ne $version -and -not $_.Name.StartsWith('.') } |
+        Where-Object { $_.Name -ne $version -and -not $_.Name.StartsWith('.') -and $_.LastWriteTime -lt $cutoff } |
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
     Write-Output $exe
     exit 0

@@ -100,7 +100,55 @@ try {
     Check 'Windows on Arm gets the arm64 archive' ($r.Code -eq 0 -and $global:calls[-1] -match 'minion_9.8.7_windows_arm64_preview.zip' -and (Get-Content -LiteralPath $r.Out) -eq 'program 9.8.7 arm64')
     $r = Fetch (Bundle '9.8.8' (Pins '9.8.8'))
     Check 'a new version downloads its program' ($r.Code -eq 0 -and $r.Out -eq (Join-Path $state 'program\9.8.8\minion.exe'))
-    Check 'the old version is removed' (-not (Test-Path -LiteralPath (Join-Path $state 'program\9.8.7')))
+    Check 'another version written today stays (its launcher may be starting)' (Test-Path -LiteralPath $exe)
+    Remove-Item -LiteralPath (Join-Path $state 'program\9.8.8') -Recurse -Force
+    (Get-Item -LiteralPath (Join-Path $state 'program\9.8.7')).LastWriteTime = (Get-Date).AddDays(-3)
+    $r = Fetch (Bundle '9.8.8' (Pins '9.8.8'))
+    Check 'an older version is removed at the next download' ($r.Code -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $state 'program\9.8.7')))
+
+    # launch.cmd as the app starts it: cmd.exe /d /c "<bundle>\launch.cmd",
+    # from a folder with spaces and letters outside the console code page, for
+    # a user folder with such letters, with the program already cached (the
+    # download itself is tested above). The program is a small console program
+    # that writes what it got into result.txt and answers "pong".
+    $u = 'Bj' + [char]0x00F6 + 'rn ' + [char]0x0141 + 'ukasz ' + [char]0x4E2D
+    $userHome = Join-Path $work "home $u"
+    $bundleDir = Join-Path $work "bundle $u\server"
+    New-Item -ItemType Directory -Path $bundleDir | Out-Null
+    foreach ($f in 'launch.cmd', 'fetch.ps1') { Copy-Item -LiteralPath (Join-Path $app "bundle\server\$f") -Destination $bundleDir }
+    Set-Content -LiteralPath (Join-Path $bundleDir 'VERSION') -Value '9.8.7'
+    Set-Content -LiteralPath (Join-Path $bundleDir 'checksums.txt') -Value ''
+    $progDir = Join-Path $userHome '.minion-claude-app\program\9.8.7'
+    New-Item -ItemType Directory -Path $progDir | Out-Null
+    $fake = @'
+using System;
+using System.IO;
+public static class FakeMinion {
+    public static int Main(string[] args) {
+        string line = Console.In.ReadLine();
+        File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "result.txt"),
+            "args=" + string.Join(" ", args) + "|mode=" + Environment.GetEnvironmentVariable("MINION_MANAGED_HOST") +
+            "|state=" + Environment.GetEnvironmentVariable("MINION_STATE_DIR") + "|stdin=" + line, System.Text.Encoding.UTF8);
+        Console.Out.WriteLine("pong");
+        return 0;
+    }
+}
+'@
+    Add-Type -TypeDefinition $fake -OutputAssembly (Join-Path $progDir 'minion.exe') -OutputType ConsoleApplication
+    $psi = New-Object System.Diagnostics.ProcessStartInfo 'cmd.exe'
+    $psi.Arguments = '/d /c "' + (Join-Path $bundleDir 'launch.cmd') + '"'
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardInput = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.EnvironmentVariables['USERPROFILE'] = $userHome
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $p.StandardInput.WriteLine('ping')
+    $p.StandardInput.Close()
+    $stdout = $p.StandardOutput.ReadToEnd()
+    $done = $p.WaitForExit(60000)
+    Check 'launch.cmd runs the cached program with the app''s stdin and stdout' ($done -and $p.ExitCode -eq 0 -and $stdout.Trim() -eq 'pong')
+    $result = [IO.File]::ReadAllText((Join-Path $progDir 'result.txt'), [Text.Encoding]::UTF8)
+    Check 'launch.cmd passes the mode, the state folder (non-ASCII) and the arguments' ($result -eq ('args=mcp --allow-writes|mode=claude|state=' + (Join-Path $userHome '.minion-claude-app') + '|stdin=ping'))
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }

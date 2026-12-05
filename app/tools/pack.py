@@ -24,7 +24,7 @@ FILES = [
 
 
 def pack() -> bytes:
-    present = sorted(str(p.relative_to(BUNDLE)) for p in BUNDLE.rglob("*") if p.is_file())
+    present = sorted(p.relative_to(BUNDLE).as_posix() for p in BUNDLE.rglob("*") if p.is_file())
     if present != sorted(FILES):
         sys.exit(f"bundle/ holds {present}, expected {sorted(FILES)}")
     buf = io.BytesIO()
