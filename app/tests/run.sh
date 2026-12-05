@@ -1,0 +1,159 @@
+#!/bin/sh
+# Offline tests of the minion-app plugin: the macOS launcher (with fake curl
+# and uname on PATH and fixture archives, never the network), the bundle and
+# the manifests. POSIX sh; needs jq, python3, tar, unzip and shasum or
+# sha256sum. The Windows half (fetch.ps1) is tested by tests/fetch-test.ps1.
+set -u
+APP=$(cd "$(dirname "$0")/.." && pwd)
+pass=0
+fail=0
+ok() { pass=$((pass + 1)); printf 'ok   %s\n' "$1"; }
+ko() { fail=$((fail + 1)); printf 'FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf '     %s\n' "$2"; }
+check() { if eval "$2"; then ok "$1"; else ko "$1" "$2"; fi; }
+sum256() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1"; else sha256sum "$1"; fi | awk '{print $1}'; }
+
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT INT TERM
+
+echo "# manifests and bundle"
+P=$APP/.claude-plugin/plugin.json
+M=$APP/bundle/manifest.json
+V=$(sed -n 1p "$APP/bundle/server/VERSION")
+check "plugin.json is valid JSON" "jq -e . '$P' >/dev/null"
+check "plugin name minion-app" "[ \"\$(jq -r .name '$P')\" = minion-app ]"
+check "plugin version = pinned Minion version" "[ \"\$(jq -r .version '$P')\" = '$V' ]"
+check "bundle version = pinned Minion version" "[ \"\$(jq -r .version '$M')\" = '$V' ]"
+check "plugin server is the bundle" "[ \"\$(jq -r .mcpServers '$P')\" = ./minion-app.mcpb ] && [ -f '$APP/minion-app.mcpb' ]"
+check "no bin/ in the plugin" "[ ! -e '$APP/bin' ] && [ -z \"\$(find '$APP' -type d -name bin)\" ]"
+check "macOS command" "[ \"\$(jq -r '.server.mcp_config.command' '$M')\" = /bin/sh ] && jq -e '.server.mcp_config.args == [\"\${__dirname}/server/launch.sh\"]' '$M' >/dev/null"
+check "Windows command" "jq -e '.server.mcp_config.platform_overrides.win32 == {\"command\":\"cmd.exe\",\"args\":[\"/d\",\"/c\",\"\${__dirname}\\\\server\\\\launch.cmd\"]}' '$M' >/dev/null"
+check "Hub address option is optional with an empty default" "jq -e '.user_config.hub_url.required == false and .user_config.hub_url.default == \"\" and .server.mcp_config.env.MINION_SERVER == \"\${user_config.hub_url}\"' '$M' >/dev/null"
+check "platforms darwin and win32" "jq -e '.compatibility.platforms == [\"darwin\",\"win32\"]' '$M' >/dev/null"
+check "launch.cmd has CRLF line ends" "[ \"\$(tr -cd '\r' <'$APP/bundle/server/launch.cmd' | wc -c)\" -eq \"\$(wc -l <'$APP/bundle/server/launch.cmd')\" ]"
+check "minion-app.mcpb is a fresh pack of bundle/" "python3 '$APP/tools/pack.py' --check >/dev/null"
+check "launch.sh is POSIX sh" "sh -n '$APP/bundle/server/launch.sh'"
+
+echo "# macOS launcher"
+FAKE=$WORK/fake
+FIX=$WORK/fixtures
+mkdir -p "$FAKE" "$FIX/prog"
+# uname: macOS on Apple silicon unless FAKE_ARCH says otherwise.
+cat >"$FAKE/uname" <<'EOF'
+#!/bin/sh
+case ${1:-} in -m) echo "${FAKE_ARCH:-arm64}" ;; *) echo "${FAKE_OS:-Darwin}" ;; esac
+EOF
+# curl: serves the fixture named like the URL's last part; logs each call;
+# FAKE_OFFLINE makes it fail like a missing network.
+cat >"$FAKE/curl" <<'EOF'
+#!/bin/sh
+out= url=
+while [ $# -gt 0 ]; do
+	case $1 in -o) out=$2; shift ;; --proto | --proto-redir | --retry) shift ;; -*) ;; *) url=$1 ;; esac
+	shift
+done
+echo "$url" >>"$FAKE_LOG"
+[ -z "${FAKE_OFFLINE:-}" ] || exit 6
+case $url in https://github.com/patrick-1984/ai-minion/releases/download/*) ;; *) exit 22 ;; esac
+cp "$FAKE_FIXTURES/${url##*/}" "$out" 2>/dev/null || exit 22
+EOF
+# The program: reports its arguments, the mode settings and one stdin line.
+cat >"$FIX/prog/minion" <<'EOF'
+#!/bin/sh
+read -r line
+echo "args=$* mode=$MINION_MANAGED_HOST state=$MINION_STATE_DIR server=${MINION_SERVER-unset} stdin=$line"
+EOF
+chmod 755 "$FAKE/uname" "$FAKE/curl" "$FIX/prog/minion"
+for v in 9.8.7 9.8.8; do
+	for a in arm64 amd64; do
+		printf '%s %s\n' "$v" "$a" >"$FIX/prog/LICENSE"
+		tar -czf "$FIX/minion_${v}_darwin_$a.tar.gz" -C "$FIX/prog" minion LICENSE
+	done
+done
+printf 'not the program\n' >"$FIX/minion_9.8.6_darwin_arm64.tar.gz"
+export FAKE_LOG="$WORK/curl.log" FAKE_FIXTURES="$FIX"
+
+# bundle VERSION CHECKSUMS: a copy of the bundle's server folder with these pins.
+bundle() {
+	B=$WORK/bundle-$1
+	rm -rf "$B"
+	mkdir -p "$B"
+	cp "$APP/bundle/server/launch.sh" "$B/"
+	printf '%s\n' "$1" >"$B/VERSION"
+	printf '%s' "$2" >"$B/checksums.txt"
+}
+pins() { # the checksums.txt lines of version $1, as the release writes them
+	for f in "$FIX"/minion_"$1"_*; do printf '%s  %s\n' "$(sum256 "$f")" "${f##*/}"; done
+}
+HOMEDIR=$WORK/home
+mkdir -p "$HOMEDIR"
+run() { # run the launcher of bundle $B; stdin "ping"; output in $OUT, status in $RC
+	OUT=$(echo ping | env -u MINION_MANAGED_HOST -u MINION_STATE_DIR -u MINION_SERVER HOME="$HOMEDIR" PATH="$FAKE:/usr/bin:/bin" "$@" sh "$B/launch.sh" 2>"$WORK/err")
+	RC=$?
+}
+calls() { [ -f "$FAKE_LOG" ] && wc -l <"$FAKE_LOG" | tr -d ' ' || echo 0; }
+STATE=$HOMEDIR/.minion-claude-app
+
+bundle 9.8.7 "$(pins 9.8.7)"
+run MINION_SERVER=https://hub.example
+check "first start runs minion mcp --allow-writes" "[ $RC -eq 0 ] && [ \"\$OUT\" = 'args=mcp --allow-writes mode=claude state=$STATE server=https://hub.example stdin=ping' ]"
+check "first start downloaded the pinned asset once" "[ \"\$(calls)\" = 1 ] && grep -qx 'https://github.com/patrick-1984/ai-minion/releases/download/v9.8.7/minion_9.8.7_darwin_arm64.tar.gz' '$FAKE_LOG'"
+check "the program is cached in the state folder" "[ -x '$STATE/program/9.8.7/minion' ]"
+check "the state folder is private" "[ \"\$(ls -ld '$STATE' | cut -c1-10)\" = drwx------ ]"
+check "no download left behind" "[ -z \"\$(ls -A '$STATE/program' | grep -v '^9.8.7\$')\" ]"
+
+printf '{"server": "https://hub.example"}' >"$STATE/config.json"
+chmod 644 "$STATE/config.json"
+chmod 755 "$STATE"
+run FAKE_OFFLINE=1
+check "a hand-written config.json and the state folder are made private" "[ \"\$(ls -l '$STATE/config.json' | cut -c1-10)\" = -rw------- ] && [ \"\$(ls -ld '$STATE' | cut -c1-10)\" = drwx------ ]"
+check "offline start uses the cache" "[ $RC -eq 0 ] && case \"\$OUT\" in 'args=mcp --allow-writes mode=claude'*'server=unset stdin=ping') true ;; *) false ;; esac"
+check "offline start did not download" "[ \"\$(calls)\" = 1 ]"
+
+rm -rf "$STATE" "$FAKE_LOG"
+run FAKE_OFFLINE=1
+check "first start without network fails" "[ $RC -ne 0 ] && [ -z \"\$OUT\" ] && grep -q 'needs the network' '$WORK/err'"
+check "nothing cached after a failed download" "[ ! -e '$STATE/program/9.8.7' ] && [ -z \"\$(ls -A '$STATE/program')\" ]"
+
+rm -rf "$STATE" "$FAKE_LOG"
+bundle 9.8.7 "$(pins 9.8.7 | awk '/arm64/ { $1 = "0000000000000000000000000000000000000000000000000000000000000000" } { print $1 "  " $2 }')"
+run
+check "a wrong checksum is refused" "[ $RC -ne 0 ] && [ -z \"\$OUT\" ] && grep -q 'does not match the pinned checksum' '$WORK/err'"
+check "nothing cached or run after a wrong checksum" "[ ! -e '$STATE/program/9.8.7' ] && [ -z \"\$(ls -A '$STATE/program')\" ]"
+
+rm -rf "$STATE" "$FAKE_LOG"
+bundle 9.8.6 "$(pins 9.8.6)"
+bad=$(sum256 "$FIX/minion_9.8.7_darwin_arm64.tar.gz")
+bundle 9.8.6 "$bad  minion_9.8.6_darwin_arm64.tar.gz
+"
+run
+check "another file under the pinned name is refused" "[ $RC -ne 0 ] && grep -q 'does not match the pinned checksum' '$WORK/err' && [ ! -e '$STATE/program/9.8.6' ]"
+
+rm -rf "$STATE" "$FAKE_LOG"
+bundle 9.8.7 "$(pins 9.8.7 | grep -v arm64)"
+run
+check "an asset missing from checksums.txt is refused without a download" "[ $RC -ne 0 ] && grep -q 'has no single line for minion_9.8.7_darwin_arm64.tar.gz' '$WORK/err' && [ \"\$(calls)\" = 0 ]"
+bundle 9.8.7 ""
+run
+check "an empty checksums.txt is refused" "[ $RC -ne 0 ] && grep -q 'has no single line' '$WORK/err'"
+bundle 9.8.7 "$(pins 9.8.7; pins 9.8.7)"
+run
+check "a duplicated line is refused" "[ $RC -ne 0 ] && grep -q 'has no single line' '$WORK/err'"
+
+rm -rf "$STATE" "$FAKE_LOG"
+bundle 9.8.7 "$(pins 9.8.7)"
+run FAKE_ARCH=x86_64
+check "Intel Macs get the amd64 archive" "[ $RC -eq 0 ] && grep -q 'minion_9.8.7_darwin_amd64.tar.gz' '$FAKE_LOG'"
+bundle 9.8.8 "$(pins 9.8.8)"
+run
+check "a new version downloads its program" "[ $RC -eq 0 ] && [ -x '$STATE/program/9.8.8/minion' ] && grep -q 'v9.8.8/minion_9.8.8_darwin_arm64' '$FAKE_LOG'"
+check "the old version's program is removed" "[ ! -e '$STATE/program/9.8.7' ]"
+
+run FAKE_OS=Linux
+check "only macOS" "[ $RC -ne 0 ] && grep -q 'for macOS' '$WORK/err'"
+# shellcheck disable=SC2016 # the placeholder, unexpanded
+run MINION_SERVER='${user_config.hub_url}'
+check "the Hub address is passed on as the app gave it" "case \"\$OUT\" in *'server=\${user_config.hub_url} '*) true ;; *) false ;; esac"
+
+echo
+echo "passed $pass, failed $fail"
+[ "$fail" -eq 0 ]

@@ -21,6 +21,11 @@ jobs:
         run: sh tests/run.sh
       - name: Shellcheck
         run: shellcheck -s sh -e SC1091,SC2034 bin/* hooks/session-start.sh scripts/_lib.sh tests/fake-bin/*
+      - name: minion-app (app/) launcher and bundle, offline
+        run: |
+          sh app/tests/run.sh
+          shellcheck -s sh -e SC2034 app/bundle/server/launch.sh app/tests/run.sh app/tools/pin-release.sh
+          if command -v claude >/dev/null 2>&1; then claude plugin validate app; fi
       - name: Python syntax
         run: python3 -m py_compile scripts/minion-master-permissions.py
       - name: claude plugin validate (when available), else JSON and frontmatter checks
@@ -35,3 +40,13 @@ jobs:
             done
             echo "JSON and frontmatter OK (claude CLI not installed)"
           fi
+
+  minion-app-windows:
+    # The Windows half of the minion-app launcher (fetch.ps1) with the
+    # Windows PowerShell 5.1 that comes with Windows, offline.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch.ps1 tests
+        shell: cmd
+        run: powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File app\tests\fetch-test.ps1
