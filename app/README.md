@@ -9,11 +9,11 @@ Worker. Guide: [Claude desktop app](https://github.com/patrick-1984/ai-minion/bl
 
 1. In the Claude app: **Customize > Plugins > Add > Add marketplace** `patrick-1984/marketplace`, then install
    **minion-app** (Claude Code: `claude plugin install minion-app@patrick-1984`).
-2. Give the Hub address: `~/.minion-claude-app/config.json` (`%USERPROFILE%\.minion-claude-app\config.json`)
-   with `{"server": "https://hub.example.com"}`. Where the app offers **Configure** for the plugin, its option
-   `hub_url` does the same.
-3. Quit and reopen the app, ask "Show the Minion status", and admit the Worker in the Hub under
-   **Workers > Pairing requests** after comparing its six words. Then grant it what it may reach.
+2. In Cowork or Duet on that computer: "Connect Minion to my Hub https://hub.example.com". Claude calls the tool
+   `minion_connect` once; it keeps the address in `~/.minion-claude-app/config.json` and shows a sign-in address and
+   code.
+3. Open the address on any device and sign in. An approver approves the Worker in the Hub under
+   **Registration requests**; then grant it what it may reach.
 
 ## How it starts
 

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "minion",
   "display_name": "Minion",
-  "version": "0.27.1",
+  "version": "0.28.0",
   "description": "This Claude app as a Minion Worker of its own: your Minion sessions in Cowork and Duet, within the grants of your Minion Hub.",
   "author": {
     "name": "patrick-1984",
@@ -31,7 +31,7 @@
     "hub_url": {
       "type": "string",
       "title": "Hub address",
-      "description": "Address of your Minion Hub, for example https://hub.example.com. Where the app offers no Configure dialog (Cowork), put {\"server\": \"<address>\"} in ~/.minion-claude-app/config.json instead.",
+      "description": "Address of your Minion Hub, for example https://hub.example.com. Optional: without it, tell Claude the address in a conversation (the tool minion_connect keeps it).",
       "required": false,
       "default": ""
     }
