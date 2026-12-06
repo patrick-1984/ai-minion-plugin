@@ -9,7 +9,7 @@ Worker. Guide: [Claude desktop app](https://github.com/patrick-1984/ai-minion/bl
 
 1. In the Claude app: **Customize > Plugins > Add > Add marketplace** `patrick-1984/marketplace`, then install
    **minion-app** (Claude Code: `claude plugin install minion-app@patrick-1984`).
-2. In Cowork or Duet on that computer: "Connect Minion to my Hub https://hub.example.com". Claude calls the tool
+2. In Cowork on that computer: "Connect Minion to my Hub https://hub.example.com". Claude calls the tool
    `minion_connect` once; it keeps the address in `~/.minion-claude-app/config.json` and shows a sign-in address and
    code.
 3. Open the address on any device and sign in. An approver approves the Worker in the Hub under
@@ -33,5 +33,5 @@ The Worker connects only to your Hub; nothing listens for the internet. The plug
 ## Maintain
 
 For each Minion release: `sh app/tools/pin-release.sh X.Y.Z`, `sh app/tests/run.sh`, commit, tag the repository,
-update the marketplace entry (a `git-subdir` source, `path` `app`). `python3 app/tools/pack.py` repacks the bundle
+update the marketplace entry (a `git-subdir` source, `path` `app`, `ref` the tag and `sha` its commit). `python3 app/tools/pack.py` repacks the bundle
 after any change in `bundle/`; the tests fail when the packed bundle and `bundle/` differ.
