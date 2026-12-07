@@ -1,7 +1,7 @@
 {
   "name": "minion-app",
   "displayName": "Minion app Worker",
-  "version": "0.28.1",
+  "version": "0.33.0",
   "description": "Makes this Claude desktop app a Minion Worker of its own, so Cowork and Duet on this computer can list, read and prompt your Minion terminal and agent sessions, within the grants your Minion Hub gives this app. Downloads the pinned, checksum-verified Minion release on first start; Windows and macOS.",
   "author": {
     "name": "patrick-1984",

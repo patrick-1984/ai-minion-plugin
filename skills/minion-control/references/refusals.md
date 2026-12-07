@@ -25,6 +25,7 @@ unknown, 1 error (a refusal by the Hub is an error), 2 usage.
 | preview-only Worker | The target Worker only shows screens. | No writes there; report. |
 | `pipe_origin_refused` | The receiving Worker's `pipe_accept_from` does not accept your Worker. | Only someone on that Worker can change it. Report. |
 | `pane_changed` / `dialog_changed` (answer) | The dialog is not the one you reviewed. Nothing sent. | Read again; `--force` does not override it. |
+| `caller_proof_required` "update the calling Worker" (also `caller_proof_invalid`, `caller_proof_replayed`) | Minion v0.33.0+: a call from one Worker to another (or itself) is relayed and accepted only with the signature of the calling Worker (v0.32.0+). Your own Worker is older than v0.32.0, or the Hub is older than v0.32.0. Nothing sent. | Report; the human updates the calling Worker (and the Hub first). Do not look for another route. |
 | Worker older than the client | "update and restart the Worker" (exit 1, before anything is sent). | Report. |
 
 A grant can end at any moment (revoked, expired, session renamed or ended, sharing stopped, owner change,
