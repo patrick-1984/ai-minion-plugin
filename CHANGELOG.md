@@ -3,6 +3,15 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.0 - 2026-12-07
+
+Checked against Minion v0.29.0 to v0.33.0: no command, flag, JSON field or default op the plugin uses changed.
+The removed pairing code (`minion worker pair`, `minion worker join`, `--join`) and the new `minion worker up
+--new-key` belong to installing and pairing, which the "minion" plugin covers; this plugin never used them.
+Added the refusal `caller_proof_required` (and `caller_proof_invalid`, `caller_proof_replayed`) of signed Worker
+calls to `skills/minion-control/references/refusals.md`. README compatibility rows 0.29.x to 0.33.x.
+minion-app is pinned to Minion v0.33.0 (see `app/README.md`).
+
 ## 0.4.2 - 2026-12-06
 
 Checked against Minion v0.28.0 and v0.28.1: no command, flag, JSON field or default op the plugin uses changed.
