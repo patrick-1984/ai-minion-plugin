@@ -175,7 +175,7 @@ The skill binds the agent to the same rules as the core guide:
 
 | Minion | Status |
 |---|---|
-| 0.33.x | checked (v0.33.0). Unsigned Worker calls are refused (`caller_proof_required`: update the calling Worker; a Worker of v0.33.0 needs a Hub of v0.32.0 or newer); the refusal is in `references/refusals.md`. No command, flag or JSON field this plugin uses changed |
+| 0.33.x | checked (v0.33.0, v0.33.1). v0.33.1 states exactly when a saved `minion login` applies (no Hub address from `--hub-url`, `MINION_HUB_URL` or `hub_url` in the configuration file, and no `MINION_API_KEY_FILE`); noted in `references/recipes.md`. Other changes of v0.33.1 (access map, signed calls, key renewal, backup, registration) touch nothing this plugin uses. Unsigned Worker calls are refused (`caller_proof_required`: update the calling Worker; a Worker of v0.33.0 needs a Hub of v0.32.0 or newer); the refusal is in `references/refusals.md`. No command, flag or JSON field this plugin uses changed. (v0.33.0.) Unsigned Worker calls are refused (`caller_proof_required`: update the calling Worker; a Worker of v0.33.0 needs a Hub of v0.32.0 or newer); the refusal is in `references/refusals.md`. No command, flag or JSON field this plugin uses changed |
 | 0.32.x | checked (v0.32.0). Workers sign their calls to other Workers; the CLI and MCP tools this plugin uses are unchanged |
 | 0.31.x | checked (v0.31.0). Each Worker decides by an access map the Hub signs and sends (`not_ready` for a moment after a connect); `minion worker status` also shows who can access the Worker. No command, flag or JSON field this plugin uses changed |
 | 0.30.x | checked (v0.30.0). `minion worker pair`, `minion worker join`, pairing codes and `--join` are gone; a new key is `minion worker up --new-key` (install and pairing stay in the "minion" plugin; this plugin never used them). No command, flag or JSON field this plugin uses changed |
@@ -198,11 +198,28 @@ From v0.22.0 the Worker maps the calling pane to a session only on its own tmux 
 A Message grant needs a target Worker that announces `send_text.agent_only` (else `unsupported_op`). The
 `build` column of `minion-ctl-reach` shows each Worker's version.
 
+## Use Minion from the Claude desktop app (Cowork, Duet)
+
+The second plugin of this repository, **minion-app** (`app/`), makes the Claude desktop app a Minion Worker of its
+own, so Cowork and Duet can list and operate your Minion sessions. To get it:
+
+1. In the Claude desktop app open Customize > Plugins, choose Add marketplace and enter
+   `patrick-1984/marketplace`, then install **minion-app**.
+2. In Cowork say: "Connect Minion to my Hub https://<hub>". If it answers `hub_not_verified`, connect again and give
+   the Hub key from Administration > Hub identity on the Hub.
+3. Open the sign-in address it shows and sign in.
+4. On the Hub, approve the app under Registration requests (the Hub administrator must have the sign-in domain
+   allowed under Administration > Identity & sign-in), and add grants under Access.
+5. Ask Duet or Cowork to list your Minion sessions.
+
+Details: https://github.com/patrick-1984/ai-minion/blob/main/docs/guides/claude-desktop.md
+
 ## Development
 
 ```sh
 sh tests/run.sh                         # offline, fake minion in tests/fake-bin
 claude plugin validate .
+claude plugin validate app
 claude plugin eval .                    # eval cases in evals/ (runs models; optional)
 ```
 
