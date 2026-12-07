@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "minion",
   "display_name": "Minion",
-  "version": "0.28.0",
+  "version": "0.28.1",
   "description": "This Claude app as a Minion Worker of its own: your Minion sessions in Cowork and Duet, within the grants of your Minion Hub.",
   "author": {
     "name": "patrick-1984",
@@ -15,14 +15,20 @@
     "entry_point": "server/launch.sh",
     "mcp_config": {
       "command": "/bin/sh",
-      "args": ["${__dirname}/server/launch.sh"],
+      "args": [
+        "${__dirname}/server/launch.sh"
+      ],
       "env": {
         "MINION_SERVER": "${user_config.hub_url}"
       },
       "platform_overrides": {
         "win32": {
           "command": "cmd.exe",
-          "args": ["/d", "/c", "${__dirname}\\server\\launch.cmd"]
+          "args": [
+            "/d",
+            "/c",
+            "${__dirname}\\server\\launch.cmd"
+          ]
         }
       }
     }
@@ -37,6 +43,9 @@
     }
   },
   "compatibility": {
-    "platforms": ["darwin", "win32"]
+    "platforms": [
+      "darwin",
+      "win32"
+    ]
   }
 }
