@@ -29,6 +29,20 @@ For each new Minion release (tag `vX.Y.Z` of patrick-1984/ai-minion):
 
 No change needed? Still record it: a CHANGELOG line "checked against Minion vX.Y.Z" in the next release.
 
+## The second plugin: minion-app (`app/`)
+
+`app/` is a separate plugin, `minion-app` (the Claude desktop app as a Minion Worker of its own, for Cowork and
+Duet), listed in the marketplace with a `git-subdir` source (`path` `app`). It shares nothing with minion-control:
+the invariants below are minion-control's. Its own rules:
+
+- For each Minion release: `sh app/tools/pin-release.sh X.Y.Z` (cosign-verifies the release's `checksums.txt`
+  and pins it), `sh app/tests/run.sh` and `sh app/tests/run.sh --pinned` (also run on tags), and the Windows
+  test `app/tests/fetch-test.ps1` in CI; the plugin version is the pinned Minion version.
+- No binary and no top-level `bin/` in `app/`; `minion-app.mcpb` is always a fresh pack of `app/bundle/`
+  (`python3 app/tools/pack.py`).
+- The launchers run a program only when its archive matches the pinned checksum, write only into
+  `~/.minion-claude-app/program/`, and print nothing but the server's protocol on stdout.
+
 ## Invariants (do not break)
 
 - Ordinary sessions get nothing: the SessionStart hook prints only when this session reaches other Workers

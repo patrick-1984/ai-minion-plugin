@@ -1,0 +1,51 @@
+{
+  "manifest_version": "0.3",
+  "name": "minion",
+  "display_name": "Minion",
+  "version": "0.28.1",
+  "description": "This Claude app as a Minion Worker of its own: your Minion sessions in Cowork and Duet, within the grants of your Minion Hub.",
+  "author": {
+    "name": "patrick-1984",
+    "url": "https://github.com/patrick-1984"
+  },
+  "homepage": "https://github.com/patrick-1984/ai-minion/blob/main/docs/guides/claude-desktop.md",
+  "license": "Apache-2.0",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/launch.sh",
+    "mcp_config": {
+      "command": "/bin/sh",
+      "args": [
+        "${__dirname}/server/launch.sh"
+      ],
+      "env": {
+        "MINION_SERVER": "${user_config.hub_url}"
+      },
+      "platform_overrides": {
+        "win32": {
+          "command": "cmd.exe",
+          "args": [
+            "/d",
+            "/c",
+            "${__dirname}\\server\\launch.cmd"
+          ]
+        }
+      }
+    }
+  },
+  "user_config": {
+    "hub_url": {
+      "type": "string",
+      "title": "Hub address",
+      "description": "Address of your Minion Hub, for example https://hub.example.com. Optional: without it, tell Claude the address in a conversation (the tool minion_connect keeps it).",
+      "required": false,
+      "default": ""
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32"
+    ]
+  }
+}

@@ -3,6 +3,15 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.4.2 - 2026-12-06
+
+Checked against Minion v0.28.0 and v0.28.1: no command, flag, JSON field or default op the plugin uses changed.
+Self-registration (sign-in, Registration requests) belongs to installing and pairing, which the "minion" plugin
+covers. README compatibility row 0.28.x.
+
+This repository now also holds a second plugin, minion-app (`app/`): the Claude desktop app as a Minion Worker of
+its own, for Cowork and Duet (see `app/README.md`). It shares nothing with minion-control.
+
 ## 0.4.1 - 2026-12-04
 
 Checked against Minion v0.27.0: no command, flag, JSON field or default op the plugin uses changed. Invitation
