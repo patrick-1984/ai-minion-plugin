@@ -3,6 +3,14 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.1 - 2026-12-07
+
+Checked against Minion v0.33.1: no command, flag, JSON field or default op the plugin uses changed. v0.33.1 states
+exactly when a saved `minion login` applies (no Hub address from `--hub-url`, `MINION_HUB_URL` or `hub_url` in the
+configuration file, and no `MINION_API_KEY_FILE`); `references/recipes.md` now says so. README compatibility row
+0.33.x. minion-app is pinned to Minion v0.33.1 (see `app/README.md`). README: new section "Use Minion from the Claude
+desktop app (Cowork, Duet)" on how to get minion-app in the app.
+
 ## 0.5.0 - 2026-12-07
 
 Checked against Minion v0.29.0 to v0.33.0: no command, flag, JSON field or default op the plugin uses changed.

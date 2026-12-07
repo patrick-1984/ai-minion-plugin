@@ -57,6 +57,12 @@ session's grants and master nomination play no part (the key's scope decides). O
 work as targets (`--target 5-667`). For `minion files` the key must name `file_read` / `file_write`, for `minion apps install` `app_install`. The human creates the key in the
 Hub (API keys). Never print or paste the key.
 
+A saved `minion login` (the human's command-line sign-in) acts the same way: while it exists, no Hub address is set
+(`--hub-url`, `MINION_HUB_URL` or `hub_url` in the configuration file) and `MINION_API_KEY_FILE` is not set, every
+command of this user account goes to that Hub with the human's rights, also inside a session, and the session's own
+grants and master nomination play no part. A Hub address from any of the three takes precedence over the saved
+sign-in. Never sign in for the human.
+
 ## Administration you cannot do from a session
 
 `control_check`, `access_explain`, `grant_list`, `hub_diagnostics` and the grant and control operations are not
