@@ -3,6 +3,17 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.2 - 2026-12-08
+
+Checked against Minion v0.33.2: no command, flag, JSON field or default op the plugin uses changed. minion-app is
+pinned to Minion v0.33.2. Its launchers check the kept program against the pinned checksum at every start
+(`minion.sum`; a damaged program, or one of another pin or processor, is downloaded again), keep one folder per
+version and processor in `~/.minion-claude-app/programs/` and never delete a kept program (another copy of the plugin
+may still start it); the Windows launcher publishes a new program under a lock. README and minion-app: Cowork on
+this computer is the setup path, Duet is to be confirmed on your PC; the install steps follow the returned state;
+approval paths; the Worker fingerprint words to compare with the Hub; every copy of the plugin under one OS user
+shares one Worker.
+
 ## 0.5.1 - 2026-12-07
 
 Checked against Minion v0.33.1: no command, flag, JSON field or default op the plugin uses changed. v0.33.1 states

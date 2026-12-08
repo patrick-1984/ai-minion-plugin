@@ -175,7 +175,7 @@ The skill binds the agent to the same rules as the core guide:
 
 | Minion | Status |
 |---|---|
-| 0.33.x | checked (v0.33.0, v0.33.1). v0.33.1 states exactly when a saved `minion login` applies (no Hub address from `--hub-url`, `MINION_HUB_URL` or `hub_url` in the configuration file, and no `MINION_API_KEY_FILE`); noted in `references/recipes.md`. Other changes of v0.33.1 (access map, signed calls, key renewal, backup, registration) touch nothing this plugin uses. Unsigned Worker calls are refused (`caller_proof_required`: update the calling Worker; a Worker of v0.33.0 needs a Hub of v0.32.0 or newer); the refusal is in `references/refusals.md`. No command, flag or JSON field this plugin uses changed. (v0.33.0.) Unsigned Worker calls are refused (`caller_proof_required`: update the calling Worker; a Worker of v0.33.0 needs a Hub of v0.32.0 or newer); the refusal is in `references/refusals.md`. No command, flag or JSON field this plugin uses changed |
+| 0.33.x | checked (v0.33.0, v0.33.1, v0.33.2). v0.33.2 changes only the Claude desktop app path (minion-app); nothing this plugin uses changed. v0.33.1 states exactly when a saved `minion login` applies (no Hub address from `--hub-url`, `MINION_HUB_URL` or `hub_url` in the configuration file, and no `MINION_API_KEY_FILE`); noted in `references/recipes.md`. Other changes of v0.33.1 (access map, signed calls, key renewal, backup, registration) touch nothing this plugin uses. Unsigned Worker calls are refused (`caller_proof_required`: update the calling Worker; a Worker of v0.33.0 needs a Hub of v0.32.0 or newer); the refusal is in `references/refusals.md`. No command, flag or JSON field this plugin uses changed. (v0.33.0.) Unsigned Worker calls are refused (`caller_proof_required`: update the calling Worker; a Worker of v0.33.0 needs a Hub of v0.32.0 or newer); the refusal is in `references/refusals.md`. No command, flag or JSON field this plugin uses changed |
 | 0.32.x | checked (v0.32.0). Workers sign their calls to other Workers; the CLI and MCP tools this plugin uses are unchanged |
 | 0.31.x | checked (v0.31.0). Each Worker decides by an access map the Hub signs and sends (`not_ready` for a moment after a connect); `minion worker status` also shows who can access the Worker. No command, flag or JSON field this plugin uses changed |
 | 0.30.x | checked (v0.30.0). `minion worker pair`, `minion worker join`, pairing codes and `--join` are gone; a new key is `minion worker up --new-key` (install and pairing stay in the "minion" plugin; this plugin never used them). No command, flag or JSON field this plugin uses changed |
@@ -213,7 +213,8 @@ To get it:
 3. `sign_in`: open the sign-in address it shows when it is an HTTPS address, and sign in (without a code it is a
    page of the Hub: use a browser that reaches the Hub and trusts its certificate); otherwise follow the status's
    next step.
-4. Ask for the status again: it shows your account and a confirmation code. Approve it on the Hub's registration
+4. After you signed in, ask for the status again: it shows your account, the Worker fingerprint words and a
+   confirmation code, as the Hub's registration request does. Approve it on the Hub's registration
    page with that code if your Hub user is linked to that account, or an administrator approves it under
    Registration requests after checking the code and the owner (for an account without a linked Hub user, choose
    the user who should own the Worker; the sign-in domain must be allowed under Administration > Identity &

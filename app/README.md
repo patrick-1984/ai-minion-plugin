@@ -17,7 +17,8 @@ app](https://github.com/patrick-1984/ai-minion/blob/main/docs/guides/claude-desk
 3. `sign_in`: open the sign-in address only when it is an HTTPS address, and sign in; otherwise follow the status's
    next step and detail. With a code, check that the page shows it; without one, the address is a page of the Hub:
    use a browser that reaches the Hub and trusts its certificate.
-4. Ask for the status again: it shows your account and a confirmation code. Approve it yourself on the Hub's
+4. After you signed in, ask for the status again: it shows your account and a confirmation code. Every answer also
+   shows the Worker fingerprint (six words), which the Hub's registration request shows too: compare them there. Approve it yourself on the Hub's
    registration page with that code if your Hub user is linked to the account you signed in with, or have an
    administrator approve it under **Registration requests** after checking the code and the owner (for an account
    without a linked Hub user the administrator chooses the user who should own the Worker, else becomes its owner);
