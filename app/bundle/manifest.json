@@ -3,7 +3,7 @@
   "name": "minion",
   "display_name": "Minion",
   "version": "0.33.1",
-  "description": "This Claude app as a Minion Worker of its own: your Minion sessions in Cowork and Duet, within the grants of your Minion Hub.",
+  "description": "This Claude app as a Minion Worker of its own: your Minion sessions in Cowork on this computer (Duet: to be confirmed on your PC), within the grants of your Minion Hub.",
   "author": {
     "name": "patrick-1984",
     "url": "https://github.com/patrick-1984"

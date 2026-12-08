@@ -201,16 +201,22 @@ A Message grant needs a target Worker that announces `send_text.agent_only` (els
 ## Use Minion from the Claude desktop app (Cowork, Duet)
 
 The second plugin of this repository, **minion-app** (`app/`), makes the Claude desktop app a Minion Worker of its
-own, so Cowork and Duet can list and operate your Minion sessions. To get it:
+own, so Cowork on this computer can list and operate your Minion sessions. Duet is to be confirmed on your PC: [Check
+it with Duet](https://github.com/patrick-1984/ai-minion/blob/main/docs/guides/claude-desktop.md#check-it-with-duet).
+To get it:
 
 1. In the Claude desktop app open Customize > Plugins, choose Add marketplace and enter
    `patrick-1984/marketplace`, then install **minion-app**.
-2. In Cowork say: "Connect Minion to my Hub https://<hub>". If it answers `hub_not_verified`, connect again and give
-   the Hub key from Administration > Hub identity on the Hub.
-3. Open the sign-in address it shows and sign in.
-4. On the Hub, approve the app under Registration requests (the Hub administrator must have the sign-in domain
-   allowed under Administration > Identity & sign-in), and add grants under Access.
-5. Ask Duet or Cowork to list your Minion sessions.
+2. In Cowork say: "Connect Minion to my Hub https://<hub>". The answer's state says what comes next: `starting`, ask
+   for the Minion status again; `hub_not_verified`, connect again with the same address and the Hub key from
+   Administration > Hub identity on the Hub.
+3. `sign_in`: open the HTTPS sign-in address it shows and sign in (without a code it is a page of the Hub: use a
+   browser that reaches the Hub and trusts its certificate).
+4. The status then shows your account and a confirmation code. Approve it on the Hub's registration page with that
+   code if your Hub user is linked to that account, or an administrator approves it under Registration requests
+   after checking the code and the owner (the sign-in domain must be allowed under Administration > Identity &
+   sign-in); then add grants under Access.
+5. Ask Cowork to list your Minion sessions.
 
 Details: https://github.com/patrick-1984/ai-minion/blob/main/docs/guides/claude-desktop.md
 
