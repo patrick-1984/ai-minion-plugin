@@ -7,7 +7,8 @@
 # The program is the release archive of the pinned Minion version (VERSION):
 # downloaded once over HTTPS, accepted only when its SHA-256 equals the line of
 # the pinned checksums.txt (the release's signed list, copied into the plugin),
-# and kept in the state folder, so later starts need no network.
+# and kept in the state folder, so later starts need no network; every start
+# checks the kept program against that pin.
 # Everything except the server's own protocol goes to stderr (the app's log).
 set -eu
 umask 077
@@ -21,6 +22,14 @@ sha256() {
 	else
 		sha256sum "$1"
 	fi | awk '{ print $1 }'
+}
+
+# digest: the SHA-256 of a file, failing unless it is one (a failed hash
+# must never match a record).
+digest() {
+	h=$(sha256 "$1")
+	case $h in *[!0-9a-f]* | '') return 1 ;; esac
+	[ ${#h} -eq 64 ] && printf '%s\n' "$h"
 }
 
 [ -n "${HOME:-}" ] || fail "HOME is not set"
@@ -39,18 +48,32 @@ x86_64 | amd64) arch=amd64 ;;
 esac
 
 state=$HOME/.minion-claude-app
-programs=$state/program
-dir=$programs/$version
+asset=minion_${version}_${os}_${arch}.tar.gz
+want=$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1 }' "$here/checksums.txt")
+case $want in
+*[!0-9a-f]* | '') fail "the pinned checksums.txt (Minion $version) has no single line for $asset" ;;
+esac
+[ ${#want} -eq 64 ] || fail "the pinned checksum of $asset is not a SHA-256"
+
+# One folder per version and processor (a Mac runs arm64 and, under Rosetta,
+# amd64 launchers). It lies in programs/, which no launcher cleans up: a
+# program is never deleted while another launcher may start it. (Launchers
+# before 0.33.2 used program/ and remove its older folders.)
+programs=$state/programs
+dir=$programs/$version-$arch
 bin=$dir/minion
 
-if [ ! -x "$bin" ]; then
-	asset=minion_${version}_${os}_${arch}.tar.gz
-	want=$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1 }' "$here/checksums.txt")
-	case $want in
-	*[!0-9a-f]* | '') fail "the pinned checksums.txt (Minion $version) has no single line for $asset" ;;
-	esac
-	[ ${#want} -eq 64 ] || fail "the pinned checksum of $asset is not a SHA-256"
+# valid: the program in $dir was unpacked from the pinned archive and is
+# unchanged since. minion.sum holds "<archive SHA-256> <program SHA-256>",
+# written after a verified download; a damaged program, or one made for
+# another pin, does not match and is downloaded again.
+valid() {
+	[ -f "$bin" ] && [ ! -L "$bin" ] && [ -x "$bin" ] && [ -f "$dir/minion.sum" ] || return 1
+	d=$(digest "$bin") || return 1
+	[ "$(cat "$dir/minion.sum")" = "$want $d" ]
+}
 
+if ! valid; then
 	mkdir -p "$programs"
 	tmp=$(mktemp -d "$programs/.fetch-XXXXXX")
 	trap 'rm -rf "$tmp"' EXIT
@@ -65,16 +88,19 @@ if [ ! -x "$bin" ]; then
 	tar -xzf "$tmp/$asset" -C "$tmp/out" minion || fail "cannot unpack minion from $asset"
 	[ -f "$tmp/out/minion" ] && [ ! -L "$tmp/out/minion" ] || fail "$asset holds no program minion"
 	chmod 700 "$tmp/out/minion"
+	d=$(digest "$tmp/out/minion") || fail "cannot compute the SHA-256 of the unpacked program"
+	printf '%s %s\n' "$want" "$d" >"$tmp/out/minion.sum"
 	mkdir -p "$dir"
-	# One rename: the program is either complete or absent.
-	mv -f "$tmp/out/minion" "$bin"
+	# A launcher that was faster may have put the program there meanwhile:
+	# a valid one stays. Otherwise one rename each: the program is either
+	# complete or absent, and a launcher that starts the old file keeps it.
+	if ! valid; then
+		mv -f "$tmp/out/minion" "$bin"
+		mv -f "$tmp/out/minion.sum" "$dir/minion.sum"
+	fi
 	rm -rf "$tmp"
 	trap - EXIT
-	# Programs of other versions are no longer used. A folder written in the
-	# last day may belong to a launcher of another plugin version starting
-	# right now (an update), so it stays until a later download; hidden folders
-	# are downloads in progress.
-	find "$programs" -mindepth 1 -maxdepth 1 -type d ! -name '.*' ! -name "$version" -mtime +0 -exec rm -rf {} + 2>/dev/null || true
+	valid || fail "the program in $dir does not match its pinned checksum after the download"
 fi
 
 # The guide has people write the Hub address into config.json by hand, which

@@ -59,19 +59,38 @@ function Fetch([string]$Bundle, [string]$Arch = 'AMD64') {
     $out = & (Join-Path $Bundle 'fetch.ps1') 2>$null
     return @{ Out = $out; Code = $LASTEXITCODE }
 }
-$exe = Join-Path $state 'program\9.8.7\minion.exe'
+$exe = Join-Path $state 'programs\9.8.7-amd64\minion.exe'
 
 try {
     $b = Bundle '9.8.7' (Pins '9.8.7')
     $r = Fetch $b
     Check 'first start prints the program path' ($r.Code -eq 0 -and $r.Out -eq $exe)
     Check 'first start downloaded the pinned asset once' ($global:calls.Count -eq 1 -and $global:calls[0] -eq 'https://github.com/patrick-1984/ai-minion/releases/download/v9.8.7/minion_9.8.7_windows_amd64_preview.zip')
-    Check 'the program is cached' ((Get-Content -LiteralPath $exe) -eq 'program 9.8.7 amd64')
-    Check 'no download left behind' (@(Get-ChildItem -LiteralPath (Join-Path $state 'program') -Force | Where-Object { $_.Name -ne '9.8.7' }).Count -eq 0)
+    Check 'the program is cached' ((Get-Content -LiteralPath $exe) -eq 'program 9.8.7 amd64' -and -not (Test-Path -LiteralPath (Join-Path $state 'program')))
+    $zipSum = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $fix 'minion_9.8.7_windows_amd64_preview.zip')).Hash.ToLowerInvariant()
+    $exeSum = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
+    Check 'the cache records the pinned archive and the program' ([IO.File]::ReadAllText((Join-Path $state 'programs\9.8.7-amd64\minion.sum')) -eq "$zipSum $exeSum")
+    Check 'no download left behind' (@(Get-ChildItem -LiteralPath (Join-Path $state 'programs') -Force | Where-Object { $_.Name -ne '9.8.7-amd64' }).Count -eq 0)
 
     $global:offline = $true
     $r = Fetch $b
     Check 'offline start uses the cache' ($r.Code -eq 0 -and $r.Out -eq $exe -and $global:calls.Count -eq 1)
+
+    # The kept program is checked at every start.
+    Add-Content -LiteralPath $exe -Value 'damaged'
+    $r = Fetch $b
+    Check 'a damaged program is not run offline' ($r.Code -ne 0 -and -not $r.Out)
+    $global:offline = $false
+    $r = Fetch $b
+    Check 'a damaged program is downloaded again' ($r.Code -eq 0 -and $r.Out -eq $exe -and (Get-Content -LiteralPath $exe) -eq 'program 9.8.7 amd64')
+    Remove-Item -LiteralPath (Join-Path $state 'programs\9.8.7-amd64\minion.sum')
+    $n = $global:calls.Count
+    $r = Fetch $b
+    Check 'a program without its record is downloaded again' ($r.Code -eq 0 -and $global:calls.Count -eq $n + 1 -and (Test-Path -LiteralPath (Join-Path $state 'programs\9.8.7-amd64\minion.sum')))
+    Check 'a replaced program leaves nothing moved aside' (@(Get-ChildItem -LiteralPath (Join-Path $state 'programs\9.8.7-amd64') -Filter 'minion.exe.old-*').Count -eq 0)
+    $global:offline = $true
+    $r = Fetch (Bundle '9.8.7' @(Pins '9.8.7' | ForEach-Object { if ($_ -match 'amd64') { ('1' * 64) + '  ' + ($_ -split '\s+')[1] } else { $_ } }))
+    Check 'a program of another pin is not run' ($r.Code -ne 0 -and -not $r.Out)
 
     Remove-Item -LiteralPath $state -Recurse -Force
     $r = Fetch $b
@@ -82,7 +101,7 @@ try {
     $wrong = Pins '9.8.7' | ForEach-Object { if ($_ -match 'amd64') { ('0' * 64) + '  ' + ($_ -split '\s+')[1] } else { $_ } }
     $r = Fetch (Bundle '9.8.7' $wrong)
     Check 'a wrong checksum is refused' ($r.Code -ne 0 -and -not $r.Out)
-    Check 'nothing cached after a wrong checksum' (-not (Test-Path -LiteralPath (Join-Path $state 'program\9.8.7')) -and @(Get-ChildItem -LiteralPath (Join-Path $state 'program') -Force).Count -eq 0)
+    Check 'nothing cached after a wrong checksum' (-not (Test-Path -LiteralPath (Join-Path $state 'programs\9.8.7-amd64')) -and @(Get-ChildItem -LiteralPath (Join-Path $state 'programs') -Force).Count -eq 0)
 
     $other = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $fix 'minion_9.8.8_windows_amd64_preview.zip')).Hash.ToLowerInvariant()
     $r = Fetch (Bundle '9.8.7' @("$other  minion_9.8.7_windows_amd64_preview.zip"))
@@ -97,14 +116,19 @@ try {
     Check 'a duplicated line is refused' ($r.Code -ne 0)
 
     $r = Fetch (Bundle '9.8.7' (Pins '9.8.7')) 'ARM64'
-    Check 'Windows on Arm gets the arm64 archive' ($r.Code -eq 0 -and $global:calls[-1] -match 'minion_9.8.7_windows_arm64_preview.zip' -and (Get-Content -LiteralPath $r.Out) -eq 'program 9.8.7 arm64')
+    Check 'Windows on Arm gets the arm64 archive in a folder of its own' ($r.Code -eq 0 -and $global:calls[-1] -match 'minion_9.8.7_windows_arm64_preview.zip' -and $r.Out -eq (Join-Path $state 'programs\9.8.7-arm64\minion.exe') -and (Get-Content -LiteralPath $r.Out) -eq 'program 9.8.7 arm64')
+    $r = Fetch (Bundle '9.8.7' (Pins '9.8.7'))
+    Check 'the amd64 program is kept next to it' ($r.Code -eq 0 -and $r.Out -eq $exe)
     $r = Fetch (Bundle '9.8.8' (Pins '9.8.8'))
-    Check 'a new version downloads its program' ($r.Code -eq 0 -and $r.Out -eq (Join-Path $state 'program\9.8.8\minion.exe'))
-    Check 'another version written today stays (its launcher may be starting)' (Test-Path -LiteralPath $exe)
-    Remove-Item -LiteralPath (Join-Path $state 'program\9.8.8') -Recurse -Force
-    (Get-Item -LiteralPath (Join-Path $state 'program\9.8.7')).LastWriteTime = (Get-Date).AddDays(-3)
+    Check 'a new version downloads its program' ($r.Code -eq 0 -and $r.Out -eq (Join-Path $state 'programs\9.8.8-amd64\minion.exe'))
+    Remove-Item -LiteralPath (Join-Path $state 'programs\9.8.8-amd64') -Recurse -Force
+    (Get-Item -LiteralPath (Join-Path $state 'programs\9.8.7-amd64')).LastWriteTime = (Get-Date).AddDays(-3)
     $r = Fetch (Bundle '9.8.8' (Pins '9.8.8'))
-    Check 'an older version is removed at the next download' ($r.Code -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $state 'program\9.8.7')))
+    Check 'no version is removed: an older one stays after the next download' ($r.Code -eq 0 -and (Test-Path -LiteralPath $exe))
+    $global:offline = $true
+    $r = Fetch (Bundle '9.8.7' (Pins '9.8.7'))
+    Check 'the older version''s launcher still starts offline after the update' ($r.Code -eq 0 -and $r.Out -eq $exe)
+    $global:offline = $false
 
     # launch.cmd as the app starts it: cmd.exe /d /c "<bundle>\launch.cmd",
     # from a folder with spaces and letters outside the console code page, for
@@ -117,8 +141,10 @@ try {
     New-Item -ItemType Directory -Path $bundleDir | Out-Null
     foreach ($f in 'launch.cmd', 'fetch.ps1') { Copy-Item -LiteralPath (Join-Path $app "bundle\server\$f") -Destination $bundleDir }
     Set-Content -LiteralPath (Join-Path $bundleDir 'VERSION') -Value '9.8.7'
-    Set-Content -LiteralPath (Join-Path $bundleDir 'checksums.txt') -Value ''
-    $progDir = Join-Path $userHome '.minion-claude-app\program\9.8.7'
+    $cpu = $env:PROCESSOR_ARCHITEW6432
+    if (-not $cpu) { $cpu = $env:PROCESSOR_ARCHITECTURE }
+    $arch = @{ 'AMD64' = 'amd64'; 'ARM64' = 'arm64' }[$cpu]
+    $progDir = Join-Path $userHome ".minion-claude-app\programs\9.8.7-$arch"
     New-Item -ItemType Directory -Path $progDir | Out-Null
     $fake = @'
 using System;
@@ -135,6 +161,11 @@ public static class FakeMinion {
 }
 '@
     Add-Type -TypeDefinition $fake -OutputAssembly (Join-Path $progDir 'minion.exe') -OutputType ConsoleApplication
+    # The kept program with its record, under a pin of the bundle.
+    $pin = '2' * 64
+    Set-Content -LiteralPath (Join-Path $bundleDir 'checksums.txt') -Value "$pin  minion_9.8.7_windows_${arch}_preview.zip"
+    $progSum = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $progDir 'minion.exe')).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText((Join-Path $progDir 'minion.sum'), "$pin $progSum")
     $psi = New-Object System.Diagnostics.ProcessStartInfo 'cmd.exe'
     $psi.Arguments = '/d /c "' + (Join-Path $bundleDir 'launch.cmd') + '"'
     $psi.UseShellExecute = $false
