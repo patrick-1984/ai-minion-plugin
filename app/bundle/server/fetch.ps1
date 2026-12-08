@@ -7,7 +7,8 @@
 # so that no path passes through the console code page). A missing program is
 # downloaded once over HTTPS and accepted only when its SHA-256 equals the line
 # of the pinned checksums.txt (the release's signed list, copied into the
-# plugin); later starts need no network. Messages go to stderr (the app's log).
+# plugin); later starts need no network, and every start checks the kept
+# program against that pin. Messages go to stderr (the app's log).
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
@@ -30,14 +31,6 @@ try {
         default { Fail "unsupported processor $cpu" }
     }
 
-    $programs = Join-Path $state 'program'
-    $dir = Join-Path $programs $version
-    $exe = Join-Path $dir 'minion.exe'
-    if (Test-Path -LiteralPath $exe -PathType Leaf) {
-        Write-Output $exe
-        exit 0
-    }
-
     $asset = "minion_${version}_windows_${arch}_preview.zip"
     $want = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'checksums.txt') | ForEach-Object {
             $f = $_.Trim() -split '\s+'
@@ -45,6 +38,29 @@ try {
         })
     if ($want.Count -ne 1 -or $want[0] -cnotmatch '^[0-9a-f]{64}$') {
         Fail "the pinned checksums.txt (Minion $version) has no single line for $asset"
+    }
+
+    # One folder per version and processor, in programs\, which no launcher
+    # cleans up: a program is never deleted while another launcher may start
+    # it. (Launchers before 0.33.2 used program\ and remove its older folders.)
+    # launch.cmd builds the same path.
+    $programs = Join-Path $state 'programs'
+    $dir = Join-Path $programs "$version-$arch"
+    $exe = Join-Path $dir 'minion.exe'
+    $sum = Join-Path $dir 'minion.sum'
+    # The program in $dir was unpacked from the pinned archive and is unchanged
+    # since: minion.sum holds "<archive SHA-256> <program SHA-256>", written
+    # after a verified download. A damaged program, or one made for another
+    # pin, does not match and is downloaded again.
+    function Test-Program {
+        if (-not (Test-Path -LiteralPath $exe -PathType Leaf) -or -not (Test-Path -LiteralPath $sum -PathType Leaf)) { return $false }
+        $line = ([IO.File]::ReadAllText($sum)).Trim()
+        $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash.ToLowerInvariant()
+        return ($line -ceq "$($want[0]) $got")
+    }
+    if (Test-Program) {
+        Write-Output $exe
+        exit 0
     }
 
     New-Item -ItemType Directory -Force -Path $programs | Out-Null
@@ -66,22 +82,26 @@ try {
         Expand-Archive -LiteralPath $zip -DestinationPath $out
         $new = Join-Path $out 'minion.exe'
         if (-not (Test-Path -LiteralPath $new -PathType Leaf)) { Fail "$asset holds no minion.exe" }
+        $newSum = Join-Path $out 'minion.sum'
+        [IO.File]::WriteAllText($newSum, "$($want[0]) $((Get-FileHash -Algorithm SHA256 -LiteralPath $new).Hash.ToLowerInvariant())")
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
-        # One move: the program is either complete or absent. A launcher that
-        # was faster has put the same program there already.
-        try { [IO.File]::Move($new, $exe) } catch { if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw } }
+        # A launcher that was faster may have put the program there meanwhile:
+        # a valid one stays. Otherwise an invalid program is moved aside (a
+        # running one can be renamed, not replaced) and the new one moved in:
+        # the program is either complete or absent.
+        if (-not (Test-Program)) {
+            if (Test-Path -LiteralPath $exe) { [IO.File]::Move($exe, "$exe.old-" + [guid]::NewGuid().ToString('N')) }
+            try { [IO.File]::Move($new, $exe) } catch { if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw } }
+            [IO.File]::Copy($newSum, $sum, $true)
+        }
     } finally {
         Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
 
-    # Programs of other versions are no longer used. A folder written in the
-    # last day may belong to a launcher of another plugin version starting
-    # right now (an update), and a running program cannot be removed: both stay
-    # until a later download. Hidden folders are downloads in progress.
-    $cutoff = (Get-Date).AddDays(-1)
-    Get-ChildItem -LiteralPath $programs -Directory |
-        Where-Object { $_.Name -ne $version -and -not $_.Name.StartsWith('.') -and $_.LastWriteTime -lt $cutoff } |
-        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+    if (-not (Test-Program)) { Fail "the program in $dir does not match its pinned checksum after the download" }
+    # Programs moved aside: removed once no process runs them any more.
+    Get-ChildItem -LiteralPath $dir -Filter 'minion.exe.old-*' -File |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
     Write-Output $exe
     exit 0
 } catch {

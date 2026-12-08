@@ -19,7 +19,12 @@ if not defined MINION_APP_VERSION (
   echo minion-app: the plugin's VERSION file is not usable 1>&2
   exit /b 1
 )
+rem The processor as fetch.ps1 names it: its folder is programs\<version>-<arch>.
+set "MINION_APP_ARCH=%PROCESSOR_ARCHITECTURE%"
+if defined PROCESSOR_ARCHITEW6432 set "MINION_APP_ARCH=%PROCESSOR_ARCHITEW6432%"
+if /i "%MINION_APP_ARCH%"=="AMD64" set "MINION_APP_ARCH=amd64"
+if /i "%MINION_APP_ARCH%"=="ARM64" set "MINION_APP_ARCH=arm64"
 %SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0fetch.ps1" <NUL >NUL
 if errorlevel 1 exit /b 1
-"%MINION_STATE_DIR%\program\%MINION_APP_VERSION%\minion.exe" mcp --allow-writes
+"%MINION_STATE_DIR%\programs\%MINION_APP_VERSION%-%MINION_APP_ARCH%\minion.exe" mcp --allow-writes
 exit /b %ERRORLEVEL%
