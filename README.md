@@ -210,11 +210,13 @@ To get it:
 2. In Cowork say: "Connect Minion to my Hub https://<hub>". The answer's state says what comes next: `starting`, ask
    for the Minion status again; `hub_not_verified`, connect again with the same address and the Hub key from
    Administration > Hub identity on the Hub.
-3. `sign_in`: open the HTTPS sign-in address it shows and sign in (without a code it is a page of the Hub: use a
-   browser that reaches the Hub and trusts its certificate).
-4. The status then shows your account and a confirmation code. Approve it on the Hub's registration page with that
-   code if your Hub user is linked to that account, or an administrator approves it under Registration requests
-   after checking the code and the owner (the sign-in domain must be allowed under Administration > Identity &
+3. `sign_in`: open the sign-in address it shows when it is an HTTPS address, and sign in (without a code it is a
+   page of the Hub: use a browser that reaches the Hub and trusts its certificate); otherwise follow the status's
+   next step.
+4. Ask for the status again: it shows your account and a confirmation code. Approve it on the Hub's registration
+   page with that code if your Hub user is linked to that account, or an administrator approves it under
+   Registration requests after checking the code and the owner (for an account without a linked Hub user, choose
+   the user who should own the Worker; the sign-in domain must be allowed under Administration > Identity &
    sign-in); then add grants under Access.
 5. Ask Cowork to list your Minion sessions.
 

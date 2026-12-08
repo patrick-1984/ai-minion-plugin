@@ -24,6 +24,14 @@ sha256() {
 	fi | awk '{ print $1 }'
 }
 
+# digest: the SHA-256 of a file, failing unless it is one (a failed hash
+# must never match a record).
+digest() {
+	h=$(sha256 "$1")
+	case $h in *[!0-9a-f]* | '') return 1 ;; esac
+	[ ${#h} -eq 64 ] && printf '%s\n' "$h"
+}
+
 [ -n "${HOME:-}" ] || fail "HOME is not set"
 version=$(sed -n '1{s/[[:space:]]//g;p;}' "$here/VERSION")
 case $version in
@@ -60,8 +68,9 @@ bin=$dir/minion
 # written after a verified download; a damaged program, or one made for
 # another pin, does not match and is downloaded again.
 valid() {
-	[ -f "$bin" ] && [ ! -L "$bin" ] && [ -x "$bin" ] && [ -f "$dir/minion.sum" ] &&
-		[ "$(cat "$dir/minion.sum")" = "$want $(sha256 "$bin")" ]
+	[ -f "$bin" ] && [ ! -L "$bin" ] && [ -x "$bin" ] && [ -f "$dir/minion.sum" ] || return 1
+	d=$(digest "$bin") || return 1
+	[ "$(cat "$dir/minion.sum")" = "$want $d" ]
 }
 
 if ! valid; then
@@ -79,7 +88,8 @@ if ! valid; then
 	tar -xzf "$tmp/$asset" -C "$tmp/out" minion || fail "cannot unpack minion from $asset"
 	[ -f "$tmp/out/minion" ] && [ ! -L "$tmp/out/minion" ] || fail "$asset holds no program minion"
 	chmod 700 "$tmp/out/minion"
-	printf '%s %s\n' "$want" "$(sha256 "$tmp/out/minion")" >"$tmp/out/minion.sum"
+	d=$(digest "$tmp/out/minion") || fail "cannot compute the SHA-256 of the unpacked program"
+	printf '%s %s\n' "$want" "$d" >"$tmp/out/minion.sum"
 	mkdir -p "$dir"
 	# A launcher that was faster may have put the program there meanwhile:
 	# a valid one stays. Otherwise one rename each: the program is either

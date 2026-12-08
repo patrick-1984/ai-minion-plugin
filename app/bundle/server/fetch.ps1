@@ -85,14 +85,25 @@ try {
         $newSum = Join-Path $out 'minion.sum'
         [IO.File]::WriteAllText($newSum, "$($want[0]) $((Get-FileHash -Algorithm SHA256 -LiteralPath $new).Hash.ToLowerInvariant())")
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
-        # A launcher that was faster may have put the program there meanwhile:
-        # a valid one stays. Otherwise an invalid program is moved aside (a
-        # running one can be renamed, not replaced) and the new one moved in:
-        # the program is either complete or absent.
-        if (-not (Test-Program)) {
-            if (Test-Path -LiteralPath $exe) { [IO.File]::Move($exe, "$exe.old-" + [guid]::NewGuid().ToString('N')) }
-            try { [IO.File]::Move($new, $exe) } catch { if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw } }
-            [IO.File]::Copy($newSum, $sum, $true)
+        # Launchers publish one at a time (an exclusive lock file), so none sees
+        # a program without its record and moves aside one that another has
+        # just checked. A launcher that was faster may have put the program
+        # there meanwhile: a valid one stays. Otherwise an invalid program is
+        # moved aside (a running one can be renamed, not replaced) and the new
+        # one moved in, then its record.
+        $lock = $null
+        for ($i = 0; $i -lt 600 -and -not $lock; $i++) {
+            try { $lock = [IO.File]::Open((Join-Path $dir 'minion.lock'), 'OpenOrCreate', 'ReadWrite', 'None') } catch { Start-Sleep -Milliseconds 100 }
+        }
+        if (-not $lock) { Fail "another start of the Minion app plugin keeps $dir locked" }
+        try {
+            if (-not (Test-Program)) {
+                if (Test-Path -LiteralPath $exe) { [IO.File]::Move($exe, "$exe.old-" + [guid]::NewGuid().ToString('N')) }
+                [IO.File]::Move($new, $exe)
+                [IO.File]::Copy($newSum, $sum, $true)
+            }
+        } finally {
+            $lock.Dispose()
         }
     } finally {
         Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue

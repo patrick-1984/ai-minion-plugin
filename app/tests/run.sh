@@ -183,6 +183,19 @@ bundle 9.8.7 "$(pins 9.8.7)"
 run FAKE_OFFLINE=1
 check "an offline start runs the valid kept program" "[ $RC -eq 0 ] && [ \"\$(calls)\" = 5 ]"
 
+# A failed hash never matches a record.
+mkdir -p "$WORK/nohash"
+printf '#!/bin/sh\nexit 1\n' >"$WORK/nohash/shasum"
+cp "$WORK/nohash/shasum" "$WORK/nohash/sha256sum"
+chmod 755 "$WORK/nohash/shasum" "$WORK/nohash/sha256sum"
+printf '%s \n' "$(sum256 "$FIX/minion_9.8.7_darwin_arm64.tar.gz")" >"$P/minion.sum"
+run FAKE_OFFLINE=1 PATH="$WORK/nohash:$FAKE:/usr/bin:/bin"
+check "a failed hash does not run the kept program" "[ $RC -ne 0 ] && [ -z \"\$OUT\" ]"
+run FAKE_OFFLINE=1
+check "a record without the program's checksum is not trusted" "[ $RC -ne 0 ] && [ -z \"\$OUT\" ]"
+run
+n=$(calls)
+
 echo "# processors and versions"
 run FAKE_ARCH=x86_64
 check "Intel Macs (and Rosetta) get the amd64 archive in a folder of its own" "[ $RC -eq 0 ] && grep -q 'minion_9.8.7_darwin_amd64.tar.gz' '$FAKE_LOG' && cmp -s '$STATE/programs/9.8.7-amd64/minion' '$FIX/prog-9.8.7-amd64/minion' && cmp -s '$P/minion' '$FIX/prog-9.8.7-arm64/minion'"
