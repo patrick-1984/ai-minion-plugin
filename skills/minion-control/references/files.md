@@ -8,14 +8,14 @@ bytes; it keeps no content. Guide in the Minion docs: `docs/guides/file-transfer
 
 From inside a session (no Hub configured in that shell; the CLI and `minion mcp` talk to the local daemon) the
 caller end is **this pane's current folder**. From Minion v0.26.0 the Hub decides a file request like every other
-call: one live grant (or one applicable master acceptance) that covers this session, this target and the box:
+call: one live grant (before v0.34.0 also one applicable master acceptance) that covers this session, this target and the box:
 
 - **Receive files from target** (`files_pull`): list and pull, at any level;
 - **Send files to target** (`files_push`): push, needs Control.
 
 Both boxes are off until the owner ticks them; Control ticks neither. They are saved with the grant in one step
-(**Access > Grants > Add grant**): no bind (`grant_bind` is deprecated), no prepared terminal, no verified source,
-no second confirmation. A master acceptance has the same boxes on **Access > Minion control**. A grant pinned to
+(**Access > Add access**; before v0.34.0 **Access > Grants > Add grant**): no bind (`grant_bind` is deprecated), no prepared terminal, no verified source,
+no second confirmation. Before v0.34.0 a master acceptance had the same boxes on **Access > Minion control**; v0.34.0 converted them into the boxes of grants. A grant pinned to
 one terminal before v0.26.0 keeps that restriction (it works only from that terminal). Run the commands inside
 this session's own pane. A running transfer is decided again by the same rule, so a revoke stops it.
 

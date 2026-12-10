@@ -1,6 +1,6 @@
 {
   "name": "minion-control",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Playbook and helpers for a Claude Code session that operates other Minion sessions (a master session, or one that holds View, Message or Control grants): find out what this session reaches, read another session's screen, prompt another agent after a preview and the human's go, move files between sessions (minion files), install apps on Android Workers (minion apps), keep sessions across Worker restarts, handle refusals, and allow the master's minion commands. Complements the \"minion\" plugin, which covers install and pairing.",
   "author": {
     "name": "patrick-1984",

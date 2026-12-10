@@ -52,13 +52,14 @@ or controlled.
 |---|---|---|
 | Ordinary session | `minion-ctl-whoami`: "ordinary session" | its own Worker's shared sessions, locally; nothing on other Workers |
 | Session with grants | "reaches N other Worker(s)" | View: read. Message: prompts to agent panes (`--submit`, no `--force`). Control: also shells, keys, `set_task`, `answer`. Boxes on the grant: Receive files, Send files (Control), Install apps (Control) |
-| Master session | "reaches N other Worker(s)" | every Worker that accepts control from its Worker: read, prompts and typing |
+| Master session | "reaches N other Worker(s)" | from Minion v0.34.0 a session with Control grants on whole Workers (converted from the old nominations; the **Pipe** box on a grant from one named session covers the pipe). Before v0.34.0: every Worker that accepts control from its Worker |
 
 A session does not learn from the Hub whether its reach comes from a grant or a master nomination, nor the
 level; the skill explains how to read first and handle `forbidden`. Grants are made by people in the Hub UI
-(**Access > Grants > Add grant**, `/access/grants`, one step: From one session, every shared session of a Worker
-or Everyone (administrators); To one or several sessions or every shared session of a Worker); master sessions on **Access > Minion control**. The agent cannot
-create or widen either.
+(**Access > Add access**, `/access`, one step: From one session, every shared session of a Worker or Everyone
+(administrators); To one or several sessions or every shared session of one or several Workers). From Minion
+v0.34.0 every reach between Workers is a grant; on an older Hub master sessions are nominated on **Access > Minion
+control**. The agent cannot create or widen either.
 
 ## Commands
 
@@ -175,6 +176,7 @@ The skill binds the agent to the same rules as the core guide:
 
 | Minion | Status |
 |---|---|
+| 0.34.x | checked (v0.34.0). One access model: every reach between Workers is a grant; the Hub converted master sessions and acceptances into Control grants (the **Pipe** box for masters by name, Verified for session-bound masters). Grants are made on **Access > Add access** (`/access`); `/access/grants` and `/access/control` lead there. New sessions take the lowest free `minion-N`. No command, flag or JSON field this plugin uses changed; `minion claude allow` default ops unchanged |
 | 0.33.x | checked (v0.33.0, v0.33.1, v0.33.2). v0.33.2 changes only the Claude desktop app path (minion-app); nothing this plugin uses changed. v0.33.1 states exactly when a saved `minion login` applies (no Hub address from `--hub-url`, `MINION_HUB_URL` or `hub_url` in the configuration file, and no `MINION_API_KEY_FILE`); noted in `references/recipes.md`. Other changes of v0.33.1 (access map, signed calls, key renewal, backup, registration) touch nothing this plugin uses. Unsigned Worker calls are refused (`caller_proof_required`: update the calling Worker; a Worker of v0.33.0 needs a Hub of v0.32.0 or newer); the refusal is in `references/refusals.md`. No command, flag or JSON field this plugin uses changed. (v0.33.0.) Unsigned Worker calls are refused (`caller_proof_required`: update the calling Worker; a Worker of v0.33.0 needs a Hub of v0.32.0 or newer); the refusal is in `references/refusals.md`. No command, flag or JSON field this plugin uses changed |
 | 0.32.x | checked (v0.32.0). Workers sign their calls to other Workers; the CLI and MCP tools this plugin uses are unchanged |
 | 0.31.x | checked (v0.31.0). Each Worker decides by an access map the Hub signs and sends (`not_ready` for a moment after a connect); `minion worker status` also shows who can access the Worker. No command, flag or JSON field this plugin uses changed |

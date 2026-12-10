@@ -3,6 +3,17 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.3 - 2026-12-10
+
+Checked against Minion v0.34.0: no command, flag, JSON field or default op the plugin uses changed. v0.34.0 has one
+access model: every reach between Workers is a grant. The Hub converted master sessions and their acceptances into
+Control grants (with the new **Pipe** box for a master by name, tied to the terminal (Verified) for a session-bound
+master). The skill, its references, the commands and the README now describe grants made on **Access > Add access**
+(`/access`), the **Pipe** box (only a Control grant from one named session, set by an administrator, decided per
+target; it replaces the receiver's `pipe_accept_from` for that target), Verified grants and **Why?** for a whole
+Worker; master sessions and **Access > Minion control** are described for Hubs before v0.34.0. README
+compatibility row 0.34.x. minion-app is pinned to Minion v0.34.0.
+
 ## 0.5.2 - 2026-12-08
 
 Checked against Minion v0.33.2: no command, flag, JSON field or default op the plugin uses changed. minion-app is

@@ -9,8 +9,9 @@ presses Enter. Without --confirmed it only shows the target's screen and sends
 nothing (exit 10). Pass --confirmed only after the human agreed to this send.
 Use it only when your operator asked you to answer another agent through the
 pipe. A message is at most 8 KiB; never put secrets in it.
-Pipe to another Worker needs a call key and the receiver's pipe_accept_from (a
-grant does not cover the pipe); refused: pipe_origin_refused, not_found, forbidden.
+Pipe to another Worker needs a grant with the Pipe box (Minion v0.34.0+, an
+administrator sets it), or a call key and the receiver's pipe_accept_from;
+refused: pipe_origin_refused, not_found, forbidden.
 H
 }
 case "${1:-}" in -h|--help|'') usage; exit 0 ;; esac
