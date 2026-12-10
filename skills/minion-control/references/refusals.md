@@ -6,7 +6,7 @@ unknown, 1 error (a refusal by the Hub is an error), 2 usage.
 
 | Answer | Meaning | What you do |
 |---|---|---|
-| `not_found` | This session holds nothing on that target now: no grant covers it, it expired, was revoked or is suspended, the target does not accept control from your Worker, or the id/name is wrong. The Hub does not say which, nor whether the target exists. | Compare with `minion-ctl-reach`. Then ask the human (Hub: **Access > Why?**). |
+| `not_found` | This session holds nothing on that target now: no grant covers it, it expired, was revoked or is suspended, (before v0.34.0) the target does not accept control from your Worker, or the id/name is wrong. The Hub does not say which, nor whether the target exists. | Compare with `minion-ctl-reach`. Then ask the human (Hub: **Access > Why?**). |
 | `forbidden` "not allowed" | You reach the target, but not for this operation: typing with View; `send_keys`, `set_task`, `answer` or a shell pane with Message; a file transfer or app install without the box (Receive files, Send files, Install apps) on the grant. With no grant and no nomination at all, every call to another Worker is `forbidden`. | Nothing was sent. Ask for a higher level or the box, naming source session, target, level and box (one step on Add grant or Edit). |
 | `forbidden` "a Message grant sends prompts only" | `send_text --force` on a Message grant. | Send without `--force`, or ask for Control. |
 | `invalid_argument` "a Message grant sends submitted prompts only: set submit" | `send_text` without `--submit` on a Message grant. | Add `--submit`. |
@@ -23,7 +23,7 @@ unknown, 1 error (a refusal by the Hub is an error), 2 usage.
 | `not_shared` | The target session is not shared by its Worker. | A grant and `--force` never override it. Ask the human to share it in the Hub. |
 | `worker_offline` | The target Worker is not connected. | Report; try later. |
 | preview-only Worker | The target Worker only shows screens. | No writes there; report. |
-| `pipe_origin_refused` | The receiving Worker's `pipe_accept_from` does not accept your Worker. | Only someone on that Worker can change it. Report. |
+| `pipe_origin_refused` | The receiving Worker's `pipe_accept_from` does not accept your Worker, and no grant with the **Pipe** box (v0.34.0+) covers this target. | Report. Someone on that Worker can change `pipe_accept_from`, or an administrator can tick **Pipe** on a Control grant from this session. |
 | `pane_changed` / `dialog_changed` (answer) | The dialog is not the one you reviewed. Nothing sent. | Read again; `--force` does not override it. |
 | `caller_proof_required` "update the calling Worker" (also `caller_proof_invalid`, `caller_proof_replayed`) | Minion v0.33.0+: a call from one Worker to another (or itself) is relayed and accepted only with the signature of the calling Worker (v0.32.0+). Your own Worker is older than v0.32.0, or the Hub is older than v0.32.0. Nothing sent. | Report; the human updates the calling Worker (and the Hub first). Do not look for another route. |
 | Worker older than the client | "update and restart the Worker" (exit 1, before anything is sent). | Report. |

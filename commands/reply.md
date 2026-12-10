@@ -14,5 +14,6 @@ This WRITES (the text is pasted into the target agent's input and Enter is press
    for exactly this.
 4. After the go: `minion-ctl-send-reply <worker>:<session> "<text>" --confirmed`.
 5. Report the outcome. `pipe_origin_refused`: the receiving Worker does not accept messages from this Worker
-   (its local `pipe_accept_from`); a session grant does not cover the pipe. `unknown`: check
+   (its local `pipe_accept_from`) and no grant with the **Pipe** box (Minion v0.34.0+, set by an administrator)
+   covers that target. `unknown`: check
    `/minion-control:inbox <worker>:<session>` before repeating, then repeat only with the same `--request-id`.

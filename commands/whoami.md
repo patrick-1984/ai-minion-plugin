@@ -10,6 +10,6 @@ output to the human in a few lines: the local Worker and its id, this tmux sessi
   session which one or at what level; a person sees that in the Hub under **Access** (`/access`). Offer
   `/minion-control:reach` next.
 - `ordinary session`: it reaches only the sessions of its own Worker. Access to other Workers is decided by a
-  person in the Hub (**Access > Grants**, `/access/grants`, or **Access > Minion control** for a master
-  session); you cannot request or create it yourself.
+  person in the Hub (**Access > Add access**, `/access`; before Minion v0.34.0 also **Access > Minion control**
+  for a master session); you cannot request or create it yourself.
 - `minion is not installed` or no Worker: the "minion" plugin (`/minion:setup`) covers installing and pairing.
