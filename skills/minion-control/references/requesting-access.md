@@ -20,8 +20,8 @@ at a browser:
     prepared Claude Code terminal on Linux); after a restart of the terminal a person ties it again (**Tie**).
 - **Broad reach (what a master session was)**: from v0.34.0 ask for a Control grant from this session to every
   shared session of the target Workers (between owners: an administrator). On a Hub before v0.34.0 an
-  administrator nominates a **master session** on **Access > Minion control** (`/access/control`) and each target
-  Worker must **accept control from** this Worker.
+  administrator nominated a **master session** on **Access > Minion control** (`/access/control`) and each target
+  Worker had to **accept control from** this Worker; since v0.34.1 that page and its operations are gone.
 - **File transfer** (v0.26.0+: an ordinary session, no bind, no prepared terminal, no verified source): ask
   "add a grant from `<this session>` to `<target>` with Receive files / Send files ticked" (only the box the task
   needs; Send files needs Control). An existing grant gets the box with **Edit** on its row. Details:

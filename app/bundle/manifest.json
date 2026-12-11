@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "minion",
   "display_name": "Minion",
-  "version": "0.34.0",
+  "version": "0.34.1",
   "description": "This Claude app as a Minion Worker of its own: your Minion sessions in Cowork on this computer (Duet: to be confirmed on your PC), within the grants of your Minion Hub.",
   "author": {
     "name": "patrick-1984",

@@ -3,6 +3,13 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.4 - 2026-12-11
+
+Checked against Minion v0.34.1: no command, flag, JSON field or default op the plugin uses changed. v0.34.1 drops the
+tables of Minion control and the operations of master sessions, which this plugin never called; the skill's note on
+Hubs before v0.34.0 says so. README compatibility row 0.34.x. minion-app is pinned to Minion v0.34.1 (built with Go
+1.27.5 and golang.org/x/net 0.64.0, security fixes).
+
 ## 0.5.3 - 2026-12-10
 
 Checked against Minion v0.34.0: no command, flag, JSON field or default op the plugin uses changed. v0.34.0 has one
