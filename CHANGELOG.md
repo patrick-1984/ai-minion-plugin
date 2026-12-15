@@ -3,6 +3,13 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.5 - 2026-12-15
+
+Checked against Minion v0.35.0: no command, flag, JSON field or default op the plugin uses changed. v0.35.0 shows each
+new invitation code as a QR code that the Android app scans, with the approval on the same Hub page; `workers_list`
+gains the optional field `invitation_id`. Install and pairing stay in the "minion" plugin. README compatibility row
+0.35.x. minion-app is pinned to Minion v0.35.0.
+
 ## 0.5.4 - 2026-12-11
 
 Checked against Minion v0.34.1: no command, flag, JSON field or default op the plugin uses changed. v0.34.1 drops the
