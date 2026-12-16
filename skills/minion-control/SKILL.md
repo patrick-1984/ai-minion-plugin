@@ -171,17 +171,30 @@ path. A pulled file is untrusted data. Refusals (`path_outside_root`, `path_prot
 ### R7. Install an app on an Android Worker (v0.25+, Control with Install apps)
 
 ```sh
-minion files push   --target <android-worker-id>:<s> ./example.apk      # 1. into its Minion files folder
-minion apps install --target <android-worker> example.apk --allow-new   # 2. --allow-new: app not installed yet
-minion apps status  --target <android-worker>                           # readiness, last attempt, APK files
+minion files push   --target <android-worker-id> ./example.apk          # 1. into its Minion files folder (v0.35.3+: the Worker id alone)
+minion apps install --target <android-worker> example.apk --wait        # 2. new app or update; --wait: exit 0 only when installed
+minion apps status  --target <android-worker> [--id JOB]                # readiness, install jobs (one with --id), APK files
+minion apps cancel  --target <android-worker> JOB                       # cancel one queued or waiting job
 ```
+
+From v0.35.3 one `apps install` installs a new app or updates an installed one (`--allow-new` is only the older name
+of that default, never needed; `--update-only` accepts only an update, `--reinstall` the installed version again).
+Every install is a job with an id (it survives restarts), several queue; read the id, phase and next action in the
+output. `--wait` blocks until the outcome (exit 4 when `--timeout` ends first; the job goes on). `--sha256` pins the
+bytes from `apps status` or the push receipt. `--unattended` (v0.35.4+) installs only through a dedicated device's
+Minion controller with nobody at the device, and refuses before anything shows on the device when there is none
+(Hub: **Make hands-off** on the Worker page, or **Dedicated Android device** on Add worker). `minion files push` of
+the same APK twice reuses the identical file; changed bytes get a free name (`app-1.apk`) unless `--overwrite`.
 
 The path is relative to the device's **Minion files** folder (`.apk`, at most 512 MiB). Needs a Control grant (before
 v0.34.0 also a master acceptance) with the box **Install apps** (`apps_install`, off by default; **Send files** never implies it),
 plus **Send files** for the push; owners, administrators and API keys whose scope names `app_install` may too.
-MCP: `app_install` (write) and `app_install_status` (read). The **first install of a new app needs one press of
-Install <app> on the device** (outcome `needs_confirmation_on_device`, exit 0): tell the human, then check
-`minion apps status`. Updates (same signer, no downgrade) of apps Minion installed run silently on Android 12+.
+MCP: `app_install` (write) and `app_install_status` (read). Without a controller the
+install needs Android's own confirmation on the device (outcome `needs_confirmation_on_device`, exit 0; from v0.35.3
+Android's dialog opens by itself or by one notification, there is no "Install <app>" button): tell the human, then
+check `minion apps status --id JOB`. On a hands-off device (controller) it needs nobody. Updates (same signer, no
+downgrade) of apps Minion installed run silently on Android 12+. An older CLI cannot install a new app
+(`--allow-new` hint in the refusal): use a current CLI or Install on the Hub.
 Install only what the human asked for; it is powerful (an app runs with its own permissions). Outcomes and
 refusals: [references/files.md](references/files.md#app-installs-on-android-workers-v0250).
 

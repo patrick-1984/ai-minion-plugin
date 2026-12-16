@@ -3,6 +3,21 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.6 - 2026-12-16
+
+Checked against Minion v0.35.3 to v0.35.7 (latest v0.35.7): no command, flag, JSON field or default op of sessions,
+pipe, grants or `minion claude allow` that the plugin uses changed. The Android app-install text is updated:
+
+- `minion apps install` installs a new app or updates one (`--allow-new` is only the older name); `--update-only`,
+  `--reinstall`, `--wait` (exit codes), `--sha256`, `--unattended` (dedicated or hands-off device, nobody at the
+  device); every install is a job: `minion apps status --id`, `minion apps cancel JOB`; Android's confirmation opens
+  by itself or by notification (no "Install <app>" button); the older-CLI `--allow-new` hint.
+- `minion files push|ls --target <android-worker-id>` (Worker id alone) addresses an Android Worker's Minion files;
+  pushing an identical APK again reuses it, changed bytes get a free name unless `--overwrite`.
+- Noted: `minion worker pause-work|resume-work`, `worker_unattended`, `minion device packages`, **Make hands-off**,
+  `minion login` (Hub account at once), `minion worker access log --state-dir`.
+- README compatibility row 0.35.x. minion-app is pinned to Minion v0.35.7.
+
 ## 0.5.5 - 2026-12-15
 
 Checked against Minion v0.35.0: no command, flag, JSON field or default op the plugin uses changed. v0.35.0 shows each
