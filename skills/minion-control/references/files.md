@@ -29,7 +29,14 @@ and every key made before v0.24.0, has no file action.
 minion files ls   --target <worker-id>:<session> [src] [--cursor C] [--limit N] [--json]
 minion files pull --target <worker-id>:<session> dist/app.tar [--to name-here] [--overwrite] [--json]
 minion files push --target <worker-id>:<session> ./fix.patch --as patches/fix.patch [--overwrite] [--json]
+minion files ls|push --target <android-worker-id> ...       # v0.35.3+: the Worker id alone = its Minion files folder
 ```
+
+On an Android Worker the Worker id alone (no `:session`) addresses its Minion files folder, the one
+`minion apps install` reads; it needs no session, works with sharing off, and is decided on the Worker for its owner,
+an administrator or an API key naming the file actions (separately from session grants). `WORKER:SESSION` is
+unchanged. `push` sends the file's SHA-256: an identical file at the destination is reused, changed bytes get a free
+name (`app-1.apk`) unless `--overwrite`; the result names the real destination.
 
 - Paths are relative: on the target to its session's folder (its pane's current folder now), on this side to
   this pane's folder. No `..`, no absolute paths, no symbolic links on the way (`path_outside_root`).
@@ -93,12 +100,30 @@ The Minion app on an Android Worker (phone, tablet, TV box) installs other apps 
 `docs/guides/android-apps.md`.
 
 ```sh
-minion files push   --target <android-worker-id>:<session> ./example.apk          # into Minion files
-minion apps install --target <android-worker> example.apk --allow-new [--json]    # new app: --allow-new
-minion files push   --target <android-worker-id>:<session> ./example-1.1.apk --overwrite
-minion apps install --target <android-worker> example-1.1.apk                     # update: no flag
-minion apps status  --target <android-worker> [--json]
+minion files push   --target <android-worker-id> ./example.apk                    # into Minion files
+minion apps install --target <android-worker> example.apk [--wait] [--json]       # new app or update (v0.35.3+)
+minion files push   --target <android-worker-id> ./example-1.1.apk --overwrite
+minion apps install --target <android-worker> example-1.1.apk --update-only       # only an update
+minion apps status  --target <android-worker> [--id JOB] [--json]
+minion apps cancel  --target <android-worker> JOB
 ```
+
+- Before v0.35.3 a new app needed `--allow-new` and `:session` in the push target; from v0.35.3 `--allow-new` is only
+  the older name of the default. Every install is a job (id, phase, cause, next action; survives restarts, several
+  queue). `--wait` exits 0 only when installed (or the same version already was), 3 refused, 1 failed, cancelled,
+  expired or interrupted, 4 when `--timeout` ends first. `--sha256` installs only those bytes (else `file_changed`).
+- `--unattended` (v0.35.4+): install through the device's Minion controller only, nobody at the device; refused
+  before anything shows when there is none. A device becomes hands-off from the Hub (Add worker, Dedicated Android
+  device) or from the Android app and Worker page (**Make hands-off**, v0.35.6, nothing erased). An older CLI's
+  install still means update only; its refusal says how to install a new app.
+- `minion device packages list|hide|unhide|disable|enable --target WORKER` (v0.35.4+, op `device_packages`) manage
+  packages through the controller for an owner or administrator; disable and enable report `unsupported`.
+- `minion worker pause-work` / `resume-work` (v0.35.3+, on the Worker itself) stop taking new work while staying
+  connected; the Hub's Worker page can Resume work. `worker_unattended` (v0.35.6) reads an Android Worker's applied
+  Unattended state through the API. Pause work is not a hard disconnect (`minion worker pause`).
+- Not the master's business but useful to know: `minion login --server <Hub>` signs a command line in as a Hub user
+  (from v0.35.7 a Hub account can be used at once from the same screen); `minion worker access log [--state-dir
+  DIR]` prints who may access the Worker (`--state-dir` reaches the Worker of a Claude app installation).
 
 - `--target` is the Worker's id or name; the path is relative to its **Minion files** folder (a regular `*.apk`,
   no `..`, no symbolic link, at most 512 MiB). On Android every transfer uses that folder.
@@ -110,19 +135,22 @@ minion apps status  --target <android-worker> [--json]
   files). From v0.26.0 that box is saved with the grant in one step. Ask the owner for exactly: "add a grant from
   `<this session>` to `<android Worker session>` at Control with Send files and Install apps ticked". A session on
   the Android device itself cannot install (refused).
-- **First install of a new app**: Android asks once on the device. The outcome is `needs_confirmation_on_device`:
-  tell the human to press **Install <app>** on the Minion screen (D-pad center on a TV) or its notification, then
-  check `minion apps status`. Updates of apps Minion installed are silent on Android 12+ (10 and 11 always ask).
-- The app checks package, version and signer: no downgrade, same signer as the installed app, `--allow-new` for
-  an app not installed yet, never Minion itself. `minion apps status` shows `ready: no` while **Install unknown
+- **Android's confirmation**: without a controller Android asks once on the device. The outcome is
+  `needs_confirmation_on_device`: from v0.35.3 Android's own dialog opens when the Minion screen is open and
+  unlocked, else one notification per job opens it (the "Install <app>" button existed only before v0.35.3). Tell the human,
+  then check `minion apps status --id JOB`. Updates of apps Minion installed are silent on Android 12+ (10 and 11
+  always ask); a hands-off device (controller) needs nobody.
+- The app checks package, version and signer: no downgrade, same signer as the installed app, never Minion itself (a new app
+  needs a current CLI; `--allow-new` is the older name of the default). `minion apps status` shows `ready: no` while **Install unknown
   apps** is off for Minion on the device (only the human there can switch it on).
 
 | Outcome | Exit | Meaning | What you do |
 |---|---|---|---|
 | `installed` | 0 | Android installed it. | Report. |
-| `needs_confirmation_on_device` | 0 | First install: a press on the device is needed. | Tell the human; check `minion apps status` later. |
-| `installing` | 0 | Still checking or installing. | `minion apps status` later, once. |
-| `refused` | 3 | A check refused the APK (signer, downgrade, `--allow-new` missing, Minion itself), or cancelled on the device. | Report the reason; do not try another APK or route. |
+| `needs_confirmation_on_device` | 0 | Android's confirmation on the device is needed (not on a hands-off device). | Tell the human; check `minion apps status --id JOB` later. |
+| `installing` | 0 | Still checking or installing (a queued job). | `minion apps status --id JOB` later, once; `minion apps cancel JOB` only if asked. |
+| `already_installed` | 0 | The same version is installed. | Report; `--reinstall` only if asked. |
+| `refused` | 3 | A check refused the APK (signer, downgrade, `--update-only` with an app not installed, an older CLI without new-app install, Minion itself), or cancelled on the device. | Report the reason; do not try another APK or route. |
 | `failed` | 1 | Android or the handover failed. | Report the reason. |
 | `forbidden` | 1 | No Install apps box, level below Control, or a key without `app_install`. | Ask the owner (above). |
 | `unsupported_op` | 1 | Hub or target Worker older than v0.25.0 (app installs exist only on Android Workers). | Report. |
