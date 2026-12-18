@@ -12,6 +12,7 @@ unknown, 1 error (a refusal by the Hub is an error), 2 usage.
 | `invalid_argument` "a Message grant sends submitted prompts only: set submit" | `send_text` without `--submit` on a Message grant. | Add `--submit`. |
 | `forbidden` "the grant was removed or changed" | The grant changed between your call and delivery. Nothing written. | Report; do not retry in a loop. |
 | `unsupported_op` | The target Worker is too old to deliver an agent-only prompt (feature `send_text.agent_only`). Nothing sent. | Ask the human to update that Worker. Do not try another way in. |
+| `unsupported_op` naming `rdp_list` (v0.35.29) | The target is a desktop Worker (a saved RDP desktop): no sessions, no Worker operations. Nothing sent. | Use `rdp_list` and the `rdp_*` commands (SKILL.md R10), if the desktop is granted to this Worker. |
 | Message prompt to a non-agent pane | Refused by the target Worker, not forceable; the `note` says why. | Choose an agent pane, or ask for Control and the human's go for a shell command. |
 | `shell_pane` (forceable) | The pane runs a plain shell: text would run as a command. | Only with Control/master, after reading the screen and the human asked for that command: repeat with `--force`. |
 | `busy` / `partial` with warning `session_busy` | The agent is in a turn: the text was typed, Enter was not pressed (a permission prompt could open). | Do NOT send again (double typing). When the agent is ready, check its input line and press Enter (`send_keys --keys Enter`, Control) or ask the human. |

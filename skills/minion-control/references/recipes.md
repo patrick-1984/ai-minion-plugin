@@ -49,6 +49,9 @@ as `worker_id` + `session_name`; `sessions_list` lists the Worker named by `mini
 From v0.24.0 it also has `file_list`, and with the local daemon and write tools `file_pull` and `file_push`
 (see [files.md](files.md)), and from v0.25.0 `app_install` (write) and `app_install_status`; the file tools,
 `app_install` and `session_keep_set` are not in the default ops of a standing allow rule.
+From v0.35.15 the local Worker's server also lists `rdp_list` and `rdp_observe` for RDP desktops granted to
+this Worker; `rdp_input` and the clipboard tools exist only with `--allow-writes` (a standing allow rule does not
+enable them), so through this plugin's server use the CLI for them. A Hub API key cannot reach desktops.
 
 ## From outside a session: the Hub API with a key
 
