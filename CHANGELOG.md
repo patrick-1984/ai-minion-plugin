@@ -3,6 +3,24 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.7 - 2026-12-18
+
+Checked against Minion v0.35.8 to v0.35.29 (latest v0.35.29): no command, flag, JSON field or default op of sessions,
+pipe, grants, files, apps or `minion claude allow` that the plugin uses changed (`workers_list` gains the optional
+`desktop` field and `kind` `desktop`, shown only to the owner's browser session). New text:
+
+- Skill recipe R10, RDP desktops (v0.35.15+): `minion rdp_list`, `rdp_observe`, `rdp_input`, `rdp_clipboard_*` through
+  the local Worker; grants to a whole Worker with View or Control and, from v0.35.29, clipboard read and write as
+  separate choices; desktop Workers keep their `worker_id` (`rdp_list` rows carry `worker_id` and `worker_name`)
+  while `desktop_id` changes per sign-in; two desktop Workers can be driven in parallel; the plugin's MCP server
+  offers only `rdp_list` and `rdp_observe` (input and clipboard need `--allow-writes`).
+- Refusals: `unsupported_op` naming `rdp_list` means the target is a desktop Worker.
+- Managed monitor sessions: **Keep context small** (v0.35.29, on by default) may type `/clear` into an idle managed
+  Claude Code session; prompts to such a session must be self-contained, and such a session keeps its task state in
+  files.
+- Noted: approved Workers report usage metadata and subscription limits by default (v0.35.12).
+- README section and compatibility row 0.35.x. minion-app is pinned to Minion v0.35.29.
+
 ## 0.5.6 - 2026-12-16
 
 Checked against Minion v0.35.3 to v0.35.7 (latest v0.35.7): no command, flag, JSON field or default op of sessions,
