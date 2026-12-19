@@ -3,6 +3,16 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.9 - 2026-12-19
+
+Checked against Minion v0.35.31: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
+`minion claude allow` that the plugin uses changed. v0.35.31 relaxes the Worker's checks for restarting managed
+Claude Code and Codex sessions after a harness update (packaged settings files, the current Claude Code editor, start
+commands that use `command -v` and `env -u`), no longer skips a native Claude Code installation marked as updating or
+a scheduled Codex update after a stale daemon record, and restarts a session once its conversation has recent
+activity and it has been idle for 2 minutes with nobody typing for 10 minutes. The skill's note on managed monitor
+sessions stays accurate. README compatibility row 0.35.x. minion-app is pinned to Minion v0.35.31.
+
 ## 0.5.8 - 2026-12-19
 
 Checked against Minion v0.35.30: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
