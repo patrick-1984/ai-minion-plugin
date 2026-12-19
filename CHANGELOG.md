@@ -3,6 +3,14 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.11 - 2026-12-19
+
+Checked against Minion v0.35.33: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
+`minion claude allow` that the plugin uses changed. v0.35.33 names in monitor Details why a managed Codex session
+cannot be restarted after a harness update (new monitor API field `update_reason`) and restarts a Codex whose `-c`
+options carry values in double quotes, typing such words inside single quotes. The skill's note on managed monitor
+sessions stays accurate. README compatibility row 0.35.x. minion-app is pinned to Minion v0.35.33.
+
 ## 0.5.10 - 2026-12-19
 
 Checked against Minion v0.35.32: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
