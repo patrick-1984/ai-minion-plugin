@@ -3,6 +3,15 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.10 - 2026-12-19
+
+Checked against Minion v0.35.32: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
+`minion claude allow` that the plugin uses changed. v0.35.32 restarts a managed Codex session that its pane's start
+script started fresh (once, without a conversation, before opening a login shell) after a harness update: after Codex
+leaves with its quit command, the login shell runs the script's own `codex` command with `resume <conversation>`.
+The skill's note on managed monitor sessions stays accurate. README compatibility row 0.35.x. minion-app is pinned to
+Minion v0.35.32.
+
 ## 0.5.9 - 2026-12-19
 
 Checked against Minion v0.35.31: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
