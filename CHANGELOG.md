@@ -3,6 +3,15 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.16 - 2026-12-20
+
+Checked against Minion v0.35.38: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
+`minion claude allow` that the plugin uses changed. v0.35.38 also updates a managed Claude Code session whose
+terminal was started fresh, by letting it exit and running the start script's own command with the conversation,
+model and effort in the login shell that follows, and leaves a session whose conversation cannot be resumed running.
+The skill's note on managed monitor sessions stays accurate. README compatibility row 0.35.x. minion-app is pinned to
+Minion v0.35.38.
+
 ## 0.5.15 - 2026-12-19
 
 Checked against Minion v0.35.37: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
