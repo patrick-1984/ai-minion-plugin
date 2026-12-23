@@ -3,6 +3,16 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.18 - 2026-12-23
+
+Checked against Minion v0.35.40. New for this plugin's recipes: a session that holds a grant to every session of a
+Minion Android Worker can use `minion files ls|pull|push --target <worker id>` (its Minion files folder, no session
+needed; Receive files or Send files on the grant, Android app and calling Worker on v0.35.40) and `minion apps install`
+(Control with Install apps) also when that Worker has no terminal session. No existing command, flag, JSON field or
+default op the plugin uses changed. v0.35.40 also updates a managed Claude Code session that was typed into a plain
+shell, and removes the Worker's own leftover Codex exit command. README compatibility row 0.35.x. minion-app is
+pinned to Minion v0.35.40.
+
 ## 0.5.17 - 2026-12-23
 
 Checked against Minion v0.35.39: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
