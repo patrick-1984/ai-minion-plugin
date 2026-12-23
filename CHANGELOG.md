@@ -3,6 +3,13 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.19 - 2026-12-23
+
+Checked against Minion v0.35.41: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
+`minion claude allow` that the plugin uses changed. v0.35.41 is a Linux Worker release: a managed Claude Code session
+typed into a plain shell is restarted for the conversation, model and effort it has now, and a leftover Codex exit
+command with a line break is removed. README compatibility row 0.35.x. minion-app is pinned to Minion v0.35.41.
+
 ## 0.5.18 - 2026-12-23
 
 Checked against Minion v0.35.40. New for this plugin's recipes: a session that holds a grant to every session of a
