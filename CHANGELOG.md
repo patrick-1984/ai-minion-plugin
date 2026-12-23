@@ -3,6 +3,14 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.17 - 2026-12-23
+
+Checked against Minion v0.35.39: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
+`minion claude allow` that the plugin uses changed. v0.35.39 is a Hub fix: a person can start a session on a Minion
+Android Worker without first allowing hidden sessions in the account settings, so a freshly joined phone or tablet
+gets its first session and grants from other Workers have a session to reach. README compatibility row 0.35.x.
+minion-app is pinned to Minion v0.35.39.
+
 ## 0.5.16 - 2026-12-20
 
 Checked against Minion v0.35.38: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
