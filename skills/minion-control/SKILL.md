@@ -189,6 +189,9 @@ the same APK twice reuses the identical file; changed bytes get a free name (`ap
 The path is relative to the device's **Minion files** folder (`.apk`, at most 512 MiB). Needs a Control grant (before
 v0.34.0 also a master acceptance) with the box **Install apps** (`apps_install`, off by default; **Send files** never implies it),
 plus **Send files** for the push; owners, administrators and API keys whose scope names `app_install` may too.
+From v0.35.40 a grant to every session of the Android Worker (not to one named session) also works when that
+Worker has no terminal session at all: files with `--target <worker id>` (Android app and calling Worker on
+v0.35.40), app installs with Control and **Install apps**.
 MCP: `app_install` (write) and `app_install_status` (read). Without a controller the
 install needs Android's own confirmation on the device (outcome `needs_confirmation_on_device`, exit 0; from v0.35.3
 Android's dialog opens by itself or by one notification, there is no "Install <app>" button): tell the human, then
