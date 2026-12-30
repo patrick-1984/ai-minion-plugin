@@ -3,6 +3,15 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.20 - 2026-12-30
+
+Checked against Minion v0.35.42: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
+`minion claude allow` that the plugin uses changed. v0.35.42 keeps managed subscription sessions working: they are
+followed through a restart, their limits show the latest measurement, `/clear` also reaches a session that reported
+nothing for an hour, and more Claude Code and Codex sessions are updated. The display name of a usage account is shared
+by everyone who sees the account (`usage_account_set` field `description`). README compatibility row 0.35.x. minion-app
+is pinned to Minion v0.35.42.
+
 ## 0.5.19 - 2026-12-23
 
 Checked against Minion v0.35.41: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
