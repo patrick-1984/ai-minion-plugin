@@ -3,6 +3,13 @@
 All notable changes of the minion-control plugin. Versions follow semantic versioning; each release is tagged
 `v<version>` and listed in the marketplace github.com/patrick-1984/marketplace.
 
+## 0.5.21 - 2026-12-31
+
+Checked against Minion v0.35.43: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
+`minion claude allow` that the plugin uses changed. v0.35.43 draws the last three hours of every subscription account
+on the Usage overview, and the message that refreshes an allowance works for Claude Team accounts. README
+compatibility row 0.35.x. minion-app is pinned to Minion v0.35.43.
+
 ## 0.5.20 - 2026-12-30
 
 Checked against Minion v0.35.42: no command, flag, JSON field or default op of sessions, pipe, grants, files, apps or
